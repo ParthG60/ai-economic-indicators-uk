@@ -24,7 +24,7 @@ Three components, from Research Note #1 (June 2026):
    today's value sits above its 1997–2019 trend (residual SDs → neutral/mild/strong/contra).
    Rationale traces to Nordhaus (2021) "Are We Approaching an Economic Singularity?".
 
-   **UK-tuned indicator set (ours, 13).** The US and UK sit on opposite sides of the AI supply
+   **UK-tuned indicator set (ours, 12 live).** The US and UK sit on opposite sides of the AI supply
    chain (US = producer, UK = adopter), so we diverge from a blind 12-clone:
    - DROP the NESO datacentre-demand projection (a forecast, not observed) → ADD electricity
      **generation** growth (DESNZ ET 5.1), the observed analogue. UK generation is flat/falling,
@@ -32,6 +32,9 @@ Three components, from Research Note #1 (June 2026):
    - ADD **ICT-services imports** growth (ONS BoP `FJDL`): the UK's AI capital deepening arrives
      as imported cloud/compute, not domestic capital stock. (Computer-services imports doubled
      2019→2024, £5.3bn→£11.2bn — our clearest UK takeoff signal.)
+   - ADD the three Stanford capital-composition panels where the UK analogue exists: **information-
+     processing equipment share** of fixed assets, **software share of software+R&D capital** (both
+     ONS Capital Stocks by asset), and **primary energy consumption** growth (DESNZ ET 1.2).
    - OMIT Network-Adjusted Private Capital Share (Stanford #6/#7): needs IO tables + a domestic
      electronics supply chain the UK lacks — structurally weak signal.
    - FLAG the capital share as noisier than the US (North Sea oil, finance, housing) and the

@@ -1,0 +1,22 @@
+section,section_name,mean_quintile,avg_recent_hires,hire_chg_pct,small_sample
+K,Finance & insurance,4.47,187541,-26.6,False
+J,Information & comms,4.17,257281,-20.8,False
+U,Extraterritorial,3.83,6670,19.4,True
+M,Professional & technical,3.78,403715,-15.3,False
+L,Real estate,3.48,47516,-14.8,True
+O,Public admin,3.47,272447,-14.6,False
+D,Energy,3.35,27110,-10.7,True
+R,Arts & recreation,2.91,161870,-9.5,False
+G,Wholesale & retail,2.86,646711,-18.4,False
+B,Mining,2.8,15042,-53.4,True
+C,Manufacturing,2.67,362436,-19.2,False
+N,Administrative & support,2.63,253060,-17.4,False
+P,Education,2.59,493009,-7.4,False
+E,Water & waste,2.5,32083,-22.3,True
+S,Other services,2.46,124203,-9.2,False
+Q,Health & social work,2.42,695126,-19.8,False
+H,Transport & storage,2.28,242776,-17.3,False
+F,Construction,2.26,252434,-19.4,False
+I,Accommodation & food,2.07,543791,-21.1,False
+A,Agriculture,1.88,24501,5.2,True
+T,Households,1.72,8523,36.0,True

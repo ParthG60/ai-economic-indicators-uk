@@ -15,14 +15,16 @@ ROOT = os.path.dirname(SRC)
 AUDIT = os.path.join(ROOT, "data", "refresh_status.csv")
 
 STEPS = [
+    ("openai_signals.py",      "Adoption — OpenAI Signals UK usage time series (live zip)"),
     ("adoption_monitor.py",    "Adoption — BICS firms (live) + OPN sentiment (live)"),
-    ("takeoff_tracker.py",     "Transformation — 9 live macro series"),
+    ("takeoff_tracker.py",     "Transformation — 12 live macro series"),
     ("canaries.py",            "Labour — Textkernel job adverts (live)"),
     ("canaries_employment.py", "Labour — APS employment, Nomis (live)"),
     ("canaries_rti.py",        "Labour — HMRC RTI payroll, exposure + churn (live, no UKDS)"),
     ("canaries_lfs.py",        "Labour — LFS age x exposure (local-only)"),
     ("canaries_lfs_detail.py", "Labour — LFS gradient/roles/WFH (local-only)"),
     ("canaries_lfs_hiring.py", "Labour — LFS hiring gate (local-only)"),
+    ("canaries_lfs_signalling.py", "Labour — LFS signalling test: age/sector/remote cuts (local-only)"),
     ("build_dashboard.py",     "Dashboard — rebuild the 4 HTML pages"),
 ]
 

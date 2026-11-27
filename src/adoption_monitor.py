@@ -144,25 +144,22 @@ else:
     print("  OPN sentiment: curated fallback (live release unavailable)")
 opn.to_csv(os.path.join(DATA,"opn_individual_sentiment.csv"), index=False)
 
-# ---------------------------------------------------------------- 2c. LARGE-SAMPLE SURVEY COMPARISON
-# Higher-quality UK surveys that measure firm AI adoption on different definitions/samples. Kept
-# SEPARATE from the ONS BICS spine (they are not comparable levels) — a benchmarking panel showing
-# how widely the UK headline number moves with question wording, sample and weighting.
-# Sources: BoE Decision Maker Panel (Yotzov et al. 2026, fieldwork May-Jul 2026, 10+ employees, 88%
-# employment-weighted / 83% business-weighted); DSIT AI adoption survey 2026 (5+ employees, 32%);
-# DSIT UK Business Data Survey 2026 (all firms 35%, 10+ 53%); Lloyds Business Barometer (Jul 2026,
-# 61%); British Chambers of Commerce / Atos (Feb 2026, 54%).
+# ---------------------------------------------------------------- 2c. GOLD-STANDARD SURVEY PANEL
+# A tight comparison of the few UK sources with a large, regularly-updated, weighted sample:
+#   - ONS BICS: official fortnightly census-based business survey (~10k firms), 10+ employees.
+#   - BoE Decision Maker Panel: official monthly CFO/CEO panel (~2.5k firms), employment-weighted.
+#   - ONS OPN: official individual-level survey (~2.5k adults) — the consumer counterpart.
+# The sporadic, unweighted PR surveys (BCC/Atos, Lloyds) and one-off DSIT polls are dropped to
+# cut noise and protect the signal.
+# Sources: ONS BICS (Sep-Oct 2026); BoE DMP (fieldwork May-Jul 2026, 88% employment-weighted);
+# ONS OPN AI module (Jun 2026, % of GB adults using AI).
 survey_compare = pd.DataFrame({
-    "survey": ["ONS BICS", "DSIT AI adoption", "DSIT Business Data", "BCC / Atos",
-               "Lloyds Barometer", "BoE Decision Maker Panel"],
-    "firm_pct": [37.0, 32, 53, 54, 61, 88],
-    "basis":   ["10+ employees, current use (technologies)",
-                "5+ employees, piloting counts as use",
-                "10+ employees, free or paid tools incl. search",
-                "Chamber members, unweighted",
-                "Turnover-threshold firms, reweighted",
-                "10+ employees, employment-weighted"],
-    "fieldwork": ["Sep-Oct 2026", "Jan-Apr 2026", "Oct 2025-Jan 2026", "Jan-Feb 2026", "Jul 2026", "May-Jul 2026"],
+    "survey": ["ONS BICS (firms)", "BoE Decision Maker Panel (firms)", "ONS OPN (adults)"],
+    "firm_pct": [37.0, 88, 54],
+    "basis":   ["10+ employees, current use (firms)",
+                "10+ employees, employment-weighted (CFOs/CEOs)",
+                "GB adults who have used AI tools"],
+    "fieldwork": ["Sep-Oct 2026", "May-Jul 2026", "Jun 2026"],
 })
 survey_compare.to_csv(os.path.join(DATA,"survey_comparison.csv"), index=False)
 

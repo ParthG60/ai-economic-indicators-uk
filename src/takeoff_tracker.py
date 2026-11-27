@@ -210,6 +210,31 @@ if ic_inv is not None and tot_businv is not None:
 # (retired) Software + R&D share of fixed assets — the STOCK twin of the IPP investment FLOW (#9);
 # fundamentally correlated (stock = accumulated flow), so we keep only the more responsive flow.
 
+# 10b. Information-processing equipment share (Stanford's "single capital good at risk"). Computer
+#      hardware net stock as a share of total fixed assets (ONS Capital Stocks by asset, N11321N /
+#      N11N). Unlike #9 (an IPP *flow*), this is the physical-hardware *stock* the UK holds — the
+#      direct analogue of Stanford's IP-equipment panel. Annual, current prices. Low-signal alone
+#      (the UK holds little of the silicon it uses), but included for completeness of the Stanford
+#      set; the interesting UK story is the *import* of the compute (see computer-services imports).
+cs_live = live(sources.capital_stock_shares)
+if cs_live is not None and "ip_equipment" in cs_live:
+    ip = clip(cs_live["ip_equipment"])
+    addind("ip_equipment_share", "Information-processing equipment share of fixed assets", "%", ip,
+           f"{ip.value.iloc[-1]:.1f}% of fixed assets",
+           "Computer hardware as a slice of the UK capital stock (net, current prices). Structurally low and flat near "
+           "historic lows — the UK buys its compute as imported services, not domestic hardware, so a weak reading here "
+           "is expected and not evidence against AI adoption.", share=True, higher=False, live_flag=True)
+
+# 10c. Software as a share of software + R&D (the composition of the UK's intangible capital). Annual
+#      net stock (ONS Capital Stocks by asset: N1173N / (N1173N + N1171N)). Stanford's composition
+#      panel — has the UK's knowledge capital tilted from R&D toward software?
+if cs_live is not None and "software_share" in cs_live:
+    sw = clip(cs_live["software_share"])
+    addind("software_share_intangibles", "Software share of software + R&D capital", "%", sw,
+           f"{sw.value.iloc[-1]:.1f}% of intangible knowledge capital",
+           "Software's share of the UK's software-plus-R&D capital stock — has knowledge capital tilted "
+           "toward software as AI diffuses?", share=True, live_flag=True)
+
 # 11. Electricity consumption growth (DESNZ ET 5.1, supplied incl. net imports), YoY. Late-stage
 #     AI signal: datacentres are still ~2-3% of UK power, swamped by EVs/heat-pumps/weather, so
 #     this only lights up once AI compute load becomes material. (Primary energy consumption
@@ -219,6 +244,18 @@ elec, elec_live_f = pick(elec_live, ["2019","2020","2021","2022","2023","2024"],
 g = yoy(clip(elec))
 addind("electricity_consumption_growth", "Electricity consumption growth (YoY)", "% YoY", g,
        f"{g.value.iloc[-1]:+.1f}% YoY", "UK power demand is flat/declining — not yet an AI signal (datacentres are still ~2-3% of load).", live_flag=elec_live_f)
+
+# 12. Primary energy consumption growth (DESNZ ET 1.2, inland consumption), YoY. Stanford's broad
+#     energy panel: total energy use, dominated by transport and heating. Included for completeness;
+#     AI compute is a rounding error in it, so a flat line is expected.
+pe_live = live(sources.primary_energy)
+pe = pe_live if pe_live is not None and len(pe_live) else None
+if pe is not None:
+    g = yoy(clip(pe))
+    addind("primary_energy_growth", "Primary energy consumption growth (YoY)", "% YoY", g,
+           f"{g.value.iloc[-1]:+.1f}% YoY",
+           "Total inland energy use (transport + heating dominate). AI compute is a rounding error here — flat, as expected.",
+           live_flag=True)
 
 # ---------------------------------------------------------------- write CSVs + per-indicator charts
 rows = []

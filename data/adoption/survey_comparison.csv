@@ -1,7 +1,4 @@
 survey,firm_pct,basis,fieldwork
-ONS BICS,37.0,"10+ employees, current use (technologies)",Sep-Oct 2026
-DSIT AI adoption,32.0,"5+ employees, piloting counts as use",Jan-Apr 2026
-DSIT Business Data,53.0,"10+ employees, free or paid tools incl. search",Oct 2025-Jan 2026
-BCC / Atos,54.0,"Chamber members, unweighted",Jan-Feb 2026
-Lloyds Barometer,61.0,"Turnover-threshold firms, reweighted",Jul 2026
-BoE Decision Maker Panel,88.0,"10+ employees, employment-weighted",May-Jul 2026
+ONS BICS (firms),37.0,"10+ employees, current use (firms)",Sep-Oct 2026
+BoE Decision Maker Panel (firms),88.0,"10+ employees, employment-weighted (CFOs/CEOs)",May-Jul 2026
+ONS OPN (adults),54.0,GB adults who have used AI tools,Jun 2026

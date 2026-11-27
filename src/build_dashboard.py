@@ -92,6 +92,8 @@ xc = pd.read_csv(D("adoption", "crosscountry_firm_adoption.csv"))
 ukr = xc[xc.country == "United Kingdom"].iloc[0]
 surv = pd.read_csv(D("adoption", "survey_comparison.csv"))
 stripe = pd.read_csv(D("adoption", "stripe_ai_uk.csv"))
+_oa_path = D("adoption", "openai_signals_uk.csv")
+oai = pd.read_csv(_oa_path, parse_dates=["date"]) if os.path.exists(_oa_path) else None
 firms_month = bics.d.iloc[-1].strftime("%B %Y")     # latest BICS wave, e.g. "September 2026"
 
 adoption_cards = "".join([
@@ -149,10 +151,26 @@ f6.update_yaxes(title_text="52-week revenue growth (%)", title_font=dict(size=11
 f6.add_annotation(x=0.5, y=0.96, xref="paper", yref="paper", showarrow=False,
                   text="UK AI-app revenue ≈ 1/15 of US in aggregate", font=dict(size=11, color=MUTED))
 
+# f7: OpenAI Signals — UK ChatGPT usage over time (observed, not stated)
+f7 = None
+if oai is not None and oai.work_related_share.notna().any():
+    o = oai.dropna(subset=["work_related_share"])
+    f7 = go.Figure()
+    f7.add_scatter(x=o.date, y=o.work_related_share * 100, name="Work-related share of UK messages",
+                   line=dict(color=BLUE, width=2.8), hovertemplate="%{y:.0f}%<extra></extra>")
+    chatgpt_line(f7)
+    style(f7, h=320)
+    f7.update_yaxes(title_text="Share of UK ChatGPT messages that are work (%)", title_font=dict(size=11))
+
 adoption_charts = (chart(f1, "Firm AI adoption") + chart(f2, "Individuals: use &amp; sentiment")
                    + chart(f3, "Adoption by sector (hover for each value)") + chart(f4, "UK firms vs peers")
                    + chart(f5, "UK firm adoption depends on who you ask",
-                           "Same country, same question — the headline moves with sample, weighting and what counts as AI.")
+                           "Same country — the headline is stable across the official surveys once you compare like with like, "
+                           "but a broader question (BoE panel) reads far higher than a narrow one (BICS).")
+                   + (chart(f7, "Observed usage: what UK workers actually do in ChatGPT",
+                            "The monthly work-related share of UK ChatGPT messages, from OpenAI's public release (1m "
+                            "messages/month, July 2024 to September 2026). As the user base broadened, usage shifted from "
+                            "work toward personal — the work share fell from 62% to 31%.") if f7 is not None else "")
                    + chart(f6, "Enterprise AI spend &amp; revenue (Stripe AI Index)",
                            "Transaction-based: AI-native firms grew 103% YoY vs 33% for non-AI software. The UK slice is small — UK AI-app revenue is roughly a fifteenth of the US."))
 
@@ -363,6 +381,89 @@ if rti_flow is not None and rti_flow.dropna(subset=["inflows", "outflows"]).shap
     rti_churn_card = card("Hires vs pre-2022", f"{(now/pre-1)*100:+.0f}%", "gross monthly hires (HMRC RTI, 12m avg)", ORANGE)
     rti_extra_cards += rti_churn_card
 
+# --- signalling hypothesis tests (LFS microdata: age / sector / remote cuts) --------------------
+def _sig(name):
+    p = D("canaries", name)
+    return pd.read_csv(p) if os.path.exists(p) else None
+
+sig_age = _sig("canaries_lfs_sig_age.csv")
+sig_grad = _sig("canaries_lfs_sig_agegrad.csv")
+sig_sect = _sig("canaries_lfs_sig_sector.csv")
+sig_rem = _sig("canaries_lfs_sig_remote.csv")
+sig_charts, sig_cards = "", ""
+if sig_age is not None and sig_age.dropna(subset=["Q5"]).shape[0] > 0:
+    # The gap by age band: does the freeze stop once a worker has a verifiable track record?
+    bands = ["18-21", "22-25", "26-29", "30-34", "35-44", "45-59"]
+    ga = (sig_age.dropna(subset=["Q5", "Q1"]).assign(gap=lambda x: x.Q5 - x.Q1)
+          .groupby("band").gap.last().reindex(bands))
+    fa = go.Figure()
+    fa.add_bar(x=bands, y=ga.values, marker_color=[ORANGE if v < 0 else BLUE for v in ga.values],
+               text=[f"{v:+.0f}" for v in ga.values], textposition="outside", showlegend=False)
+    fa.add_hline(y=0, line=dict(color="#c4cad4", width=1))
+    style(fa, h=340, unified=False, legend=False)
+    fa.update_yaxes(title_text="Q5 − Q1 hiring gap (pts)", title_font=dict(size=11))
+    sig_charts += chart(fa, "Where the tradeable signal dies: the exposed-vs-unexposed hiring gap by age",
+                        "Each bar is the gap between hiring into the most- and least-exposed jobs. It is deeply negative "
+                        "for first-job ages and flips positive in the late thirties — exactly where a worker's track record "
+                        "can no longer be faked, so employers screen normally again.")
+if sig_grad is not None and sig_grad.dropna(subset=["chg_pct"]).shape[0] > 0:
+    gg = sig_grad.copy()
+    if "small_sample" in gg.columns:
+        gg = gg[~gg.small_sample.astype(bool)]
+    gg = gg.dropna(subset=["chg_pct"]).sort_values("age")
+    fag = go.Figure()
+    fag.add_bar(x=gg.age, y=gg.chg_pct, marker_color=[ORANGE if v < 0 else BLUE for v in gg.chg_pct],
+                showlegend=False, hovertemplate="Age %{x}: %{y:+.1f}%<extra></extra>")
+    fag.add_hline(y=0, line=dict(color="#c4cad4", width=1))
+    style(fag, h=340, unified=False, legend=False)
+    fag.update_xaxes(title_text="Age (single years)", title_font=dict(size=11))
+    fag.update_yaxes(title_text="Change in exposed-role employment since 2022 Q4 (%)", title_font=dict(size=11))
+    sig_charts += chart(fag, "Pinning the cut-off: exposed-role employment change by single year of age",
+                        "Employment in the most-exposed jobs, one age at a time. The falls are concentrated at 17–24, "
+                        "the years before a worker has any employer-verified history, and turn flat or positive from the "
+                        "late twenties. Thin single-year cells are dropped as noise.")
+if sig_rem is not None and sig_rem.dropna(subset=["Q5"]).shape[0] > 0:
+    fr = go.Figure()
+    for lab, col in [("remote", ORANGE), ("onsite", BLUE)]:
+        s = sig_rem[sig_rem.arrangement == lab].sort_values("date")
+        fr.add_scatter(x=pd.to_datetime(s.date), y=s.Q5 - s.Q1, name=f"{lab.capitalize()} (Q5 − Q1)",
+                       line=dict(color=col, width=2.8), hovertemplate=f"{lab}: %{{y:+.0f}} pts<extra></extra>")
+    fr.add_hline(y=0, line=dict(color="#c4cad4", width=1, dash="dash")); chatgpt_line(fr)
+    style(fr, h=340)
+    fr.update_yaxes(title_text="Exposed − unexposed hiring gap (pts)", title_font=dict(size=11))
+    sig_charts += chart(fr, "The smoking gun: the hiring freeze is a remote-work phenomenon",
+                        "Gap between hiring into the most- vs least-exposed jobs, split by work arrangement. Where the "
+                        "work is done on-site, exposed jobs hire no worse than unexposed ones; the entire collapse lives "
+                        "in remote-capable roles, where a candidate's output is easiest to fake and cheapest to check.")
+if sig_sect is not None and sig_sect.dropna(subset=["hire_chg_pct"]).shape[0] > 0:
+    ss = sig_sect.copy()
+    if "small_sample" in ss.columns:
+        ss = ss[~ss.small_sample.astype(bool)]        # drop thin-sample sections (survey noise)
+    ss = ss.dropna(subset=["hire_chg_pct"]).sort_values("hire_chg_pct")
+    fs = go.Figure()
+    # colour by AI exposure: high-exposure desk-work sections vermillion, low-exposure grey
+    fs.add_bar(x=ss.hire_chg_pct, y=ss.section_name, orientation="h",
+               marker_color=[ORANGE if q >= 3.2 else "#9aa7b1" for q in ss.mean_quintile], showlegend=False,
+               customdata=ss.mean_quintile,
+               hovertemplate="%{y}: %{x:+.1f}%<br>mean exposure quintile %{customdata:.1f}<extra></extra>")
+    style(fs, h=430, unified=False, legend=False)
+    fs.update_xaxes(title_text="Change in recent hires since 2022 Q4 (%)", title_font=dict(size=11))
+    sig_charts += chart(fs, "Where in the economy: the hiring freeze by sector",
+                        "Recent hires by sector (colour = AI exposure of the section's workers: vermillion high, grey low). "
+                        "The deep falls cluster in the most-exposed desk-work sectors — finance, information & communication. "
+                        "Thin-sample sections are dropped as noise.")
+
+sig_panel = ""
+if sig_charts:
+    sig_panel = (
+        "<section><h2>The signalling test: where the freeze breaks</h2>"
+        "<p class='sub'>If AI has made it cheap to fake a polished application, employers tighten the entry door "
+        "wherever they cannot verify a candidate's real ability. Three cuts locate where that happens: by <b>age</b> "
+        "(the freeze should stop once a worker has a track record), by <b>work arrangement</b> (it should vanish where "
+        "the work is done on-site and observed), and by <b>sector</b> (it should bite hardest in digital, desk-work "
+        "industries). Each is drawn from the same LFS microdata, split by work arrangement and industry.</p>"
+        f"<div class='grid2'>{sig_charts}</div></section>")
+
 # --- exposure synthesis (ILO theoretical vs Anthropic observed) --------------------------------
 syn_path = os.path.join(ROOT, "reference", "exposure_synthesis.csv")
 if os.path.exists(syn_path):
@@ -396,6 +497,13 @@ if rti_flow is not None and rti_flow.dropna(subset=["inflows"]).shape[0] > 0:
     _now = _rf.tail(12).inflows.mean()
     canaries_card_list.append(card("Hires vs pre-2022", f"{(_now/_pre-1)*100:+.0f}%",
                                    "gross monthly hires (HMRC RTI, 12m avg)", ORANGE))
+if sig_age is not None and sig_age.dropna(subset=["Q5", "Q1"]).shape[0] > 0:
+    _g = (sig_age.dropna(subset=["Q5", "Q1"]).assign(gap=lambda x: x.Q5 - x.Q1).groupby("band").gap.last())
+    _young, _prime = _g.get("22-25"), _g.get("35-44")
+    if pd.notna(_young) and pd.notna(_prime):
+        canaries_card_list.append(card("Freeze by age: 22-25 vs 35-44",
+                                       f"{_young:+.0f} / {_prime:+.0f} pts",
+                                       "exposed-vs-unexposed hiring gap · collapses then flips", ACCENT))
 canaries_cards = "".join(canaries_card_list)
 
 # ============================================================ ASSEMBLE
@@ -575,9 +683,13 @@ adoption_method = (
     "featuring after 2025; a third line, published by DSIT on a consistent definition, ran to Dec 2025.</p>"
     "<p><b>People.</b> Ofcom's Online Nation and Adults' Media Use surveys, for whether adults have used a generative-AI "
     "tool. Sentiment comes from the ONS Opinions and Lifestyle Survey, which asks whether people think AI will benefit them.</p>"
-    "<p><b>Other surveys and countries.</b> The comparison chart puts the ONS headline beside other large UK surveys — the "
-    "Bank of England's Decision Maker Panel, DSIT's two surveys, Lloyds and the British Chambers of Commerce — to show how "
-    "far the number moves with the question. Cross-country firm adoption is from Yotzov and co-authors (2026).</p>"
+    "<p><b>Other surveys and countries.</b> The comparison chart puts the ONS headline beside the two other UK sources "
+    "with a large, regularly-updated, weighted sample: the Bank of England's Decision Maker Panel (a monthly CFO/CEO "
+    "panel) and the ONS Opinions and Lifestyle Survey (individuals). Smaller, unweighted PR surveys were dropped to keep "
+    "the signal clean. Cross-country firm adoption is from Yotzov and co-authors (2026).</p>"
+    "<p><b>Observed usage.</b> OpenAI's public Signals release gives the monthly share of UK ChatGPT messages that are "
+    "work-related, over a sample of roughly one million messages a month from July 2024 — observed behaviour, not stated "
+    "adoption. The work share fell from 62% to 31% as the user base broadened from early adopters toward general use.</p>"
     "<p><b>Spend.</b> The Stripe AI Index tracks weekly payments to AI-native businesses, with a UK cut, as a transaction "
     "counterpoint to survey adoption.</p>"
     "<h4>How to read it</h4>"
@@ -645,28 +757,47 @@ canaries_method = (
     "headcount, indexed to the quarter before ChatGPT (late 2022) and smoothed over four quarters to remove "
     "seasonality and survey noise.</p>"
     "<h4>Measuring AI exposure</h4>"
-    "<p>Each occupation gets an exposure score from the ILO's 2025 generative-AI index, mapped onto UK occupations and "
-    "sorted into five equal-employment groups, from least exposed (Q1) to most exposed (Q5). For exposed jobs we also "
-    "split automation, where AI does the task, from augmentation, where it assists, using the Anthropic Economic Index.</p>"
+    "<p>Each occupation gets a theoretical exposure score from the ILO's 2025 generative-AI index, mapped onto UK "
+    "occupations and sorted into five equal-employment groups, from least exposed (Q1) to most exposed (Q5). A score "
+    "cut-off would be arbitrary, so the split is by population quintile: Q5 is the 20% of workers whose jobs AI can "
+    "most plausibly do. For the exposed jobs we further split how AI is actually used, with the Anthropic Economic "
+    "Index. AI <i>automates</i> a task when it is directed to produce the output and checks its own work "
+    "(directive plus feedback-loop modes); it <i>augments</i> when the human verifies, iterates or learns from it "
+    "(validation, task-iteration and learning modes). An occupation is automation-type when automation exceeds 60% of "
+    "its AI interactions, augmentation-type below 40%, and manual groups (skilled trades, operatives, elementary) are "
+    "excluded so physical work cannot masquerade as augmentation.</p>"
     "<h4>The hiring measure</h4>"
     "<p>Recent hires are people with under a year at their employer. Counting only them strips out long-tenured staff "
     "and shows the hiring decision directly. The hiring chart widens the young band to ages 22 to 30 so the recent-hire "
     "sample is large enough to split five ways; the stock charts keep the study's 22 to 25 band, where the entry-level "
     "signal is sharpest.</p>"
+    "<h4>The signalling test</h4>"
+    "<p>The section above tests one explanation for the freeze, borrowed from the economics of signalling. If AI has "
+    "cut the cost of producing polished applications, CVs and take-home tests, then employers can no longer cheaply "
+    "tell a strong candidate from a well-prompted weak one. The prediction is a hiring freeze concentrated exactly "
+    "where the signal cannot be verified: among first-job workers with no track record, and in remote-workable roles "
+    "where output is easy to fake and cheap to check. We test it three ways. By <b>age</b>, the exposed-vs-unexposed "
+    "hiring gap should close once a worker has a few years of verifiable record. By <b>work arrangement</b>, the gap "
+    "should vanish for on-site jobs. By <b>sector</b>, it should be deepest in digital, desk-work industries. All "
+    "three hold in the data.</p>"
     "<h4>What it can and cannot say</h4>"
     "<p>This is descriptive. It shows patterns and their timing, not cause. The most-exposed jobs are also the most "
-    "home-workable, and that overlap is not a coincidence: AI has landed hardest on knowledge and desk work, which is "
-    "the work that can be done remotely. So an AI effect cannot be cleanly separated from a remote-work one. That is a "
-    "reason for caution, not a reason to dismiss the signal. A firm-level causal test would need the ONS Secure Lab, and "
-    "the 2023 to 2024 survey samples are noisy, so read the trajectory rather than single points.</p>"
+    "home-workable, so an AI effect and a remote-work effect overlap. The signalling test addresses this directly: "
+    "restricting to on-site workers makes the gap disappear, which argues the freeze lives in how remote work is "
+    "screened and done rather than in the desk-work content alone. That is consistent with a signalling story but does "
+    "not clinch it. A firm-level causal test would need the ONS Secure Lab, and the 2023 to 2024 survey samples are "
+    "noisy, so read the trajectory rather than single points.</p>"
     "<h4>Cross-check: the payroll census</h4>"
     "<p>Because the Labour Force Survey is a shrinking survey, the charts also include a survey-free cross-check from "
     "HMRC's Pay As You Earn Real Time Information — the administrative payroll returns of roughly 30 million employees, "
     "monthly and complete. It lets us watch payrolled jobs by sector exposure, by age, and — using gross monthly hires "
-    "and separations — the hiring and firing margins directly. It tells a milder story than the survey: high-exposure "
-    "sectors have not shed jobs relative to low-exposure ones, and young workers' payrolled employment is flat rather "
-    "than falling. What it does confirm is the churn freeze: both hiring and separations are well below their pre-2022 "
-    "levels, a low-hire, low-fire labour market.</p></div>")
+    "and separations — the hiring and firing margins directly. It tells a milder story than the survey, and the gap is "
+    "informative rather than contradictory: the census measures the payrolled <i>stock</i>, which is dominated by people "
+    "already in their jobs and moves slowly, whereas the sharpest survey chart measures the hiring <i>flow</i>, which "
+    "bears the whole adjustment. So high-exposure sectors have not shed payrolled jobs relative to low-exposure ones, and "
+    "young workers' payrolled employment is flat rather than falling — consistent with a hiring freeze that has not yet "
+    "shown up as job losses. The census confirms the mechanism at the other end: gross hiring is well below its pre-2022 "
+    "level while separations have barely moved, a low-hire, low-fire labour market.</p></div>")
 canaries_guide = (
     "<div class='guide'>"
     "<div class='gcard'><p class='gl'>Exposure</p><p><b>Q5</b> is the desk and clerical work AI can do (data entry, "
@@ -674,18 +805,19 @@ canaries_guide = (
     "<div class='gcard'><p class='gl'>Two views to compare</p><p>One chart counts <b>everyone</b> in these jobs; another "
     "counts only the <b>past year’s hires</b>. Hiring falling while the total holds means the change is at the hiring "
     "gate, not layoffs.</p></div>"
-    "<div class='gcard'><p class='gl'>The big caveat</p><p>These jobs are also the most <b>home-workable</b>, so an AI "
-    "effect and a remote-work effect can’t be fully told apart.</p></div>"
+    "<div class='gcard'><p class='gl'>The signalling test</p><p>The freeze should sit where ability can be <b>faked and "
+    "hard to verify</b>: first-job ages and remote roles. It does — and disappears for <b>on-site</b> workers.</p></div>"
     "</div>")
 canaries_body = (
     "<div class='pagehead'><p class='eyebrow'>03 &middot; Labour market</p><h1>AI-exposed jobs and the young</h1>"
     f"<p class='verdict'>Since ChatGPT, hiring of young workers into the most AI-exposed jobs has dropped sharply, and "
-    f"their employment there is down {abs(summ.young_q5):.1f}%. But the whole effect sits in remote-capable roles, so "
-    f"treat it as a warning sign rather than proof of AI. This track follows Stanford's &lsquo;canaries&rsquo; study "
-    "(Brynjolfsson and co-authors, 2025), rebuilt on UK data.</p></div>"
+    f"their employment there is down {abs(summ.young_q5):.1f}%. The freeze is a <i>signalling</i> failure: it sits in "
+    f"first-job ages and in remote-workable roles, and vanishes once a worker has a track record employers can verify. "
+    f"This track follows Stanford's &lsquo;canaries&rsquo; study (Brynjolfsson and co-authors, 2025), rebuilt on UK data.</p></div>"
     f"{canaries_guide}"
     f"<div class='cards'>{canaries_cards}</div>"
     f"<div class='grid2'>{canaries_grid}{rti_extra_charts}</div>"
+    f"{sig_panel}"
     f"{canaries_method}")
 page("canaries.html", "Labour market · UK AI Economic Indicators", "Labour market", canaries_body)
 

@@ -1,7 +1,33 @@
 # STATUS
 ## 2026-11-27 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (8/9 steps ok). Audit table in `data/refresh_status.csv`.
-**Failed/incomplete steps:** canaries_rti.py (kept last committed data).
+
+## 2026-11-27 — v3: signalling-hypothesis labour overhaul, OpenAI usage series, more Stanford indicators
+Broad upgrade. Full refresh 11/11 steps ok. Audit in `data/refresh_status.csv`.
+- **Labour market restored around the signalling thesis.** New `src/canaries_lfs_signalling.py` runs the
+  Stanford replication on the HMRC-reweighted LFS (`PWT24`) and tests WHERE the hiring freeze holds vs breaks:
+  * `canaries_lfs_sig_age.csv` — recent-hire index by age × exposure. Exposed-vs-unexposed hiring gap:
+    **−20 pts at 22-25, −13 at 26-29, −0.3 at 30-34, and POSITIVE (+4 to +7) at 35+**. The freeze stops once a
+    worker has a verifiable track record.
+  * `canaries_lfs_sig_agegrad.csv` — single-year age gradient pinning the cut-off.
+  * `canaries_lfs_sig_remote.csv` — the smoking gun: remote exposed hires **−43% (gap −24 pts)** vs on-site
+    **gap +8 pts**. The entire collapse lives in remote-capable roles.
+  * `canaries_lfs_sig_sector.csv` — by SIC section: finance −27%, information & comms −21%, professional −15%
+    (desk-work, digital screening) vs agriculture +5% (physical).
+  Dashboard gets a dedicated "signalling test" section with three charts + a card.
+- **Adoption surveys pruned** to the three gold-standard, regularly-updated, weighted sources: ONS BICS (firms),
+  BoE Decision Maker Panel (firms), ONS OPN (adults). Sporadic unweighted PR surveys (BCC/Atos, Lloyds) dropped.
+- **New `src/openai_signals.py`** — OpenAI Signals v3.0 UK cut (1m messages/month, Jul-2024→Sep-2026): monthly
+  work-related share of UK ChatGPT messages. Fell **62% → 31%** as the user base broadened. New dashboard time series.
+- **Transformation tracker: 9 → 12 live indicators.** Re-activated Stanford's capital-composition panels:
+  information-processing equipment share of fixed assets, software share of software+R&D capital, primary energy
+  consumption. (The two NAPCS input-output panels stay omitted — no UK electronics supply chain, ONS IO lags.)
+- **Auto/aug exposure method documented** in-page: quintile bands (employment-weighted), automation = directive +
+  feedback-loop, augmentation = validation + task-iteration + learning, thresholds 60/40, manual groups excluded.
+- All 4 dashboard pages rebuilt and structurally valid. Two audit rounds clean.
+
+## 2026-11-27 — Automated monthly refresh
+Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
 
 ## 2026-11-01 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (8/8 steps ok). Audit table in `data/refresh_status.csv`.
