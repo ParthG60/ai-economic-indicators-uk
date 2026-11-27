@@ -2,8 +2,27 @@
 ## 2026-11-01 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (8/8 steps ok). Audit table in `data/refresh_status.csv`.
 
+## 2026-11-27 — v2 upgrade: RTI labour pipeline, live Solow TFP, BICS wave 165, exposure synthesis
+Broad methodological upgrade across all three tracks. Full refresh 9/9 steps ok. Audit in `data/refresh_status.csv`.
+- **Labour market now runs on HMRC PAYE RTI (administrative census, no UKDS download).** New `src/canaries_rti.py`:
+  payrolled employment by sector exposure + age (Jul 2014–Sep 2026), and gross monthly hires/separations.
+  Findings: high-exposure sectors +1.6% vs low +0.4% since 2022 Q4 (milder than the LFS survey story); young
+  18–24 payrolled employment flat (0.0%) vs all ages +2.6%; **churn freeze confirmed** — gross hires −17.2%,
+  separations −8.3% vs pre-2022. LFS pipeline retained as an optional local-only deep-dive.
+- **TFP indicator replaced with a LIVE quarterly implied Solow residual** (`sources.implied_solow_residual`);
+  no longer waits on the frozen annual ONS MFP. Calibrated vs official annual MFP (corr 0.81, 2018–2024).
+- **BICS firm-adoption spine extended to Wave 165 (Sep 2026 = 37.0%)** by parsing the raw ONS wave workbook
+  and anchoring its wave-on-wave ratio onto the article's canonical 10+ basis (article still ends W159=34.9%).
+- **Adoption page adds** a UK survey-comparison panel (ONS/DSIT/DMP/Lloyds/BCC — the number moves 37%→88%
+  with the question) and the Stripe AI Index UK cut. Ramp and GDP-B deliberately omitted (US-only / overfit).
+- **Exposure synthesis** (`reference/exposure_synthesis.csv`): ILO theoretical exposure vs Anthropic AEI
+  observed automation by SOC major group; Clerical tops both, Craft trades look exposed on paper but are used
+  for augmentation, Elementary occupational usage exceeds its theoretical score.
+- Macro refreshed to 2026 Q3 (GDP, output/hr); capital share Q2; BoE real yield 1.95%.
+
 ## 2026-10-05 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (8/8 steps ok). Audit table in `data/refresh_status.csv`.
+
 
 
 ## 2026-10-05 — Data-freshness refresh: Blue Book 2026 revisions, imports advanced to 2025, verdict 2 strong

@@ -53,3 +53,29 @@ print(f"AEI automation layer: {len(out)} SOC2020 occupations scored "
       f"(automation share {out.aei_automation_share.min():.2f}-{out.aei_automation_share.max():.2f}, "
       f"mean {out.aei_automation_share.mean():.2f})")
 print("  saved -> reference/aei_automation_by_soc2020.csv")
+
+# 4. Exposure synthesis: ILO theoretical exposure vs Anthropic AEI observed automation, by SOC
+#    major group. The ILO index is a THEORETICAL task rubric (can GPT-4o do this work?); the AEI is
+#    OBSERVED usage (how Claude is actually used). Where they diverge tells the story: groups that
+#    look exposed on paper but are used mainly for augmentation, or vice versa.
+mg = pd.read_csv(os.path.join(REF, "soc2020_isco08_crosswalk.csv"))[["SOC2020", "SOC2020_title"]]
+ilo = pd.read_csv(os.path.join(REF, "ilo2025_isco08_occupation_exposure.csv"))
+ilo["isco4"] = ilo["isco4"].astype(str).str.zfill(4)
+cwi = pd.read_csv(os.path.join(REF, "soc2020_isco08_crosswalk.csv"))[["SOC2020", "ISCO08"]]
+cwi["isco4"] = cwi.ISCO08.astype(str).str.extract(r"(\d+)")[0].str.zfill(4)
+expo = cwi.merge(ilo[["isco4", "mean_gpt4o"]], on="isco4", how="left")
+expo["major"] = (expo.SOC2020 // 1000)
+expo["major_name"] = expo.major.map({1:"Managers", 2:"Professionals", 3:"Associate prof.",
+                                      4:"Clerical", 5:"Service & sales", 6:"Agriculture",
+                                      7:"Craft trades", 8:"Machine operators", 9:"Elementary"})
+aei = pd.read_csv(os.path.join(REF, "aei_automation_by_soc2020.csv"))
+aei["major"] = (aei.SOC2020 // 1000)
+syn = (expo.dropna(subset=["mean_gpt4o"])
+           .merge(aei[["SOC2020", "aei_automation_share"]], on="SOC2020", how="left")
+           .groupby("major_name")
+           .agg(ilo_exposure=("mean_gpt4o", "mean"), aei_automation=("aei_automation_share", "mean"),
+                n=("SOC2020", "count"))
+           .reset_index().sort_values("ilo_exposure", ascending=False))
+syn.to_csv(os.path.join(REF, "exposure_synthesis.csv"), index=False)
+print(f"Exposure synthesis: {len(syn)} SOC major groups -> reference/exposure_synthesis.csv")
+print(syn.round(3).to_string(index=False))

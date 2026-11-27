@@ -44,17 +44,20 @@ Three components, from Research Note #1 (June 2026):
 | Stanford input | US source | UK analogue (candidate) |
 |---|---|---|
 | Payroll microdata | ADP | HMRC PAYE RTI (ONS earnings/employment), ASHE, LFS |
-| Occupational AI exposure | Eloundou et al. SOC scores | Map to UK SOC 2020; ONS has published AI-exposure work |
+| Occupational AI exposure | Eloundou et al. SOC scores | ILO 2025 GenAI index + Anthropic AEI (mapped SOC2020 via ISCO-08) |
 | Automation/augmentation | Anthropic Economic Index | AEI is occupation-level, reusable |
 | Macro takeoff series | BEA/BLS/FRED | ONS national accounts, productivity, capital stock |
-| Adoption surveys | Gallup/Pew/Bick et al. | ONS BICS (Business Insights), Lloyds, gov.uk surveys |
+| Adoption surveys | Gallup/Pew/Bick et al. | ONS BICS, DSIT, BoE DMP, Lloyds, BCC |
+| Enterprise spend/revenue | (n/a) | Stripe AI Index (UK cut); Ramp excluded (US-only) |
 
 ## Constraints / open questions
-- No UK equivalent of ADP microdata access — biggest gap. Need to assess what ONS PAYE RTI
-  granularity allows (age × occupation cross-tabs).
-- Occupation crosswalk US SOC → UK SOC 2020 required for exposure scores.
-- Decide scope of v1: likely Adoption Monitor + Takeoff Tracker first (public macro data),
-  Canaries-style labour analysis second (microdata-constrained).
+- RESOLVED (v2): the payroll microdata gap is closed with **HMRC PAYE RTI** — a monthly administrative
+  census of ~30m employees by age and by industry, plus gross hires/separations, from Jul 2014. No UKDS
+  download, no survey attrition. It does NOT cross age × industry (section-level only), so the
+  age-×-occupation cut still relies on the LFS microdata (kept as an optional local-only deep-dive).
+- Occupation crosswalk US SOC → UK SOC 2020 required for exposure scores. Done via ISCO-08.
+- TFP: the annual ONS MFP release is frozen at 2024; replaced by a live quarterly implied Solow
+  residual (calibrated vs the official annual series, corr ~0.81).
 
 ## Status
 See STATUS.md. Reference papers in `reference/` (AIEI note + Canaries paper, with .txt extracts).

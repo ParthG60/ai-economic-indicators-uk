@@ -1,6 +1,6 @@
 """Live parsers for UK Takeoff-Tracker series that have no ONS CDID (xlsx / zip only).
 Each returns a tidy DataFrame [date, value] or raises (caller falls back to curated values)."""
-import csv, io, re, zipfile, openpyxl, requests, pandas as pd
+import csv, io, re, zipfile, openpyxl, requests, pandas as pd, numpy as np
 from ons_fetch import fetch_bytes, resolve_ons_current_xlsx, HDRS
 
 # ---- ONS Capital Stocks (net, current prices) -> asset shares of total fixed assets ----
@@ -230,3 +230,202 @@ def opn_ai_sentiment():
         raise RuntimeError("OPN Table 7 parse found no rows")
     return (pd.DataFrame(recs).drop_duplicates("date", keep="last")
             .sort_values("date").reset_index(drop=True))
+
+# ---- ONS BICS raw wave workbook: AI usage time series (by size band, WTD) ----
+# The ONS analytical article ("AI in UK businesses") trails the raw BICS waves: the article's
+# Figure 1 still ends at wave 159, but the raw workbook for wave 165 (Sep-Oct 2026) is already
+# published on the BICS dataset landing page. Parsing the workbook directly lets the firm-adoption
+# spine advance a quarter+ ahead of the article, without waiting for a delayed publication.
+BICS_LANDING = ("https://www.ons.gov.uk/economy/economicoutputandproductivity/output/datasets/"
+                "businessinsightsandimpactontheukeconomy")
+# try successive wave numbers; the workbook filename convention is bicswave{N}2final.xlsx
+BICS_WAVE_URL = ("https://www.ons.gov.uk/file?uri=/economy/economicoutputandproductivity/output/datasets/"
+                 "businessinsightsandimpactontheukeconomy/bicswave{w}/bicswave{w}2final.xlsx")
+
+def _bics_wave_number():
+    """Latest published wave number whose raw workbook link is present on the landing page."""
+    html = requests.get(BICS_LANDING, headers=HDRS, timeout=60).text
+    ws = [int(m) for m in re.findall(r"bicswave(\d+)/bicswave\d+2final\.xlsx", html)]
+    if not ws:   # fall back to any mention
+        ws = [int(m) for m in re.findall(r"bicswave(\d+)", html)]
+    return max(ws) if ws else None
+
+def _parse_bics_usage(raw):
+    """Parse an 'AI Current Usage TS (WTD)' sheet -> per-wave rows for the 10+ employees cut.
+    'any AI' is derived as 100 - (%business does not currently use AI)."""
+    wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    sn = next((s for s in wb.sheetnames if s.strip().lower().startswith("ai current usage ts")), None)
+    if sn is None:
+        raise RuntimeError("no 'AI Current Usage TS (WTD)' sheet in BICS workbook")
+    ws = wb[sn]; rows = list(ws.iter_rows(values_only=True))
+    hdr = next(r for r in rows[:8] if r and r[0] == "Dates")
+    ci = {str(c).strip(): j for j, c in enumerate(hdr) if c}
+    def col(*names):
+        for n in names:
+            for k, j in ci.items():
+                if n.lower() in k.lower(): return j
+        return None
+    c_wave, c_band = ci.get("Wave"), ci.get("Industry/Size Band")
+    c_text = col("Text generation"); c_ml = col("Data processing")
+    c_vis = col("Visual content"); c_no = col("does not currently use")
+    recs = []
+    for r in rows[6:]:
+        if not r or c_wave is None or r[c_wave] is None: continue
+        band = str(r[c_band]) if c_band is not None and r[c_band] else ""
+        if "All size bands excluding" not in band: continue        # 10+ employees headline cut
+        def num(j):
+            if j is None or j >= len(r): return None
+            try: return round(float(r[j]) * 100, 1)
+            except (TypeError, ValueError): return None
+        no = num(c_no)
+        wv = str(r[c_wave]).replace("Wave", "").strip()
+        m = re.search(r"(\d{1,2}\s+\w+\s+(\d{4}))", str(r[0]))
+        recs.append({"wave": int(wv) if wv.isdigit() else None,
+                     "date": f"{m.group(2)}-{_MONTHS.get(m.group(1).split()[1].lower(),'01')}" if m else None,
+                     "firm_10plus_pct": round(100 - no, 1) if no is not None else None,
+                     "text_gen_pct": num(c_text), "data_ml_pct": num(c_ml), "visual_pct": num(c_vis)})
+    df = pd.DataFrame(recs).dropna(subset=["wave"]).sort_values("wave").drop_duplicates("wave", keep="last")
+    if df.empty:
+        raise RuntimeError("BICS usage sheet parsed but no 10+ employee rows found")
+    return df.reset_index(drop=True)
+
+def bics_wave_latest():
+    """Latest BICS raw-wave AI usage on the 10+ employees basis (advances past the ONS article).
+
+    Downloads the newest wave workbook on the BICS landing page and returns a tidy frame over waves
+    [wave, date (YYYY-MM), firm_10plus_pct, text_gen_pct, data_ml_pct, visual_pct]."""
+    www = _bics_wave_number()
+    if www is None:
+        raise RuntimeError("no BICS wave number on landing page")
+    # The newest wave on the page can 404 (workbook not yet published) or 429 (rate limit); step
+    # back a few waves, with a small pause between attempts, and parse the first workbook that loads.
+    import time
+    last_err = None
+    for w in range(www, max(www - 4, 100), -1):
+        try:
+            raw = fetch_bytes(BICS_WAVE_URL.format(w=w), f"bics_wave{w}.xlsx")
+            return _parse_bics_usage(raw)
+        except Exception as e:
+            last_err = e; time.sleep(3); continue
+    raise RuntimeError(f"no parseable BICS wave workbook found ({last_err})")
+
+# ================================================================ HMRC RTI PAYE (monthly admin census)
+# The ONS/HMRC Pay As You Earn Real Time Information reference tables are a monthly administrative
+# census of ~30m UK payrolled employees (tax records, not a survey) -> no response bias, no attrition.
+# They run continuously from July 2014 to the latest month, by age band, by industry, and with gross
+# monthly hires (inflows) / separations (outflows). This replaces the survey-based LFS pipeline for
+# the labour-market tracker, so no manual UK Data Service download is needed for routine refreshes.
+RTI_PAGE = ("https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/"
+            "realtimeinformationstatisticsreferencetableseasonallyadjusted")
+
+def _rti_workbook():
+    """Download the current seasonally-adjusted RTI reference workbook (cached)."""
+    url = resolve_ons_current_xlsx(RTI_PAGE)
+    return openpyxl.load_workbook(io.BytesIO(fetch_bytes(url, "rti_sa.xlsx", max_age=86400)),
+                                  read_only=True, data_only=True)
+def _rti_rows(ws):
+    """Return (header, data_rows) from an RTI sheet: locate the 'Date' header row (which sits below
+    any 'Additional notes' row), then the data. Guards against a re-layout where 'Date' is not col 0."""
+    rows = list(ws.iter_rows(values_only=True))
+    hi = next((i for i, r in enumerate(rows) if r and any(str(c).strip().lower() == "date" for c in r[:3])), None)
+    if hi is None:
+        raise RuntimeError(f"no 'Date' header row found in RTI sheet")
+    return rows[hi], rows[hi + 1:]
+
+def _rti_month(s):
+    """'July 2014' -> Timestamp('2014-07-01')."""
+    return pd.to_datetime(str(s).strip(), format="%B %Y", errors="coerce")
+
+def rti_payrolled_by_age():
+    """Monthly payrolled employees by age band (RTI sheet 28), UK SA. Tidy: date + one column per band."""
+    wb = _rti_workbook()
+    ws = wb["28. Employees (Age)"]
+    header, data = _rti_rows(ws)
+    cols = [str(c).strip() for c in header[1:] if c]                    # '0 to 17','18 to 24',...
+    if not any("18 to 24" == c for c in cols):
+        raise RuntimeError(f"RTI age sheet columns changed (expected '18 to 24'); got {cols}")
+    recs = []
+    for r in data:
+        d = _rti_month(r[0])
+        if pd.isna(d): continue
+        rec = {"date": d}
+        for j, name in enumerate(cols, start=1):
+            try: rec[name] = float(r[j])
+            except (TypeError, ValueError): rec[name] = None
+        recs.append(rec)
+    return pd.DataFrame(recs).sort_values("date").reset_index(drop=True)
+
+def rti_payrolled_by_industry():
+    """Monthly payrolled employees by industry section (RTI sheet 23), UK SA. Tidy long: date, industry, value."""
+    wb = _rti_workbook()
+    ws = wb["23. Employees (Industry)"]
+    header, data = _rti_rows(ws)
+    inds = [str(c).strip() for c in header[1:] if c]
+    recs = []
+    for r in data:
+        d = _rti_month(r[0])
+        if pd.isna(d): continue
+        for j, name in enumerate(inds, start=1):
+            try: v = float(r[j])
+            except (TypeError, ValueError): continue
+            recs.append({"date": d, "industry": name, "value": v})
+    return pd.DataFrame(recs).sort_values(["industry", "date"]).reset_index(drop=True)
+
+def rti_flows():
+    """Monthly gross hires (inflows) and separations (outflows) (RTI sheet 6), UK SA.
+
+    This is the 'low hire / low fire' churn feed: both series since Jan 2017."""
+    wb = _rti_workbook()
+    ws = wb["6. Employee flows (UK)"]
+    header, data = _rti_rows(ws)
+    recs = []
+    for r in data:
+        d = _rti_month(r[0])
+        if pd.isna(d): continue
+        def num(j):
+            try: return float(r[j])
+            except (TypeError, ValueError): return None
+        recs.append({"date": d, "inflows": num(1), "outflows": num(2), "net": num(3)})
+    return pd.DataFrame(recs).sort_values("date").reset_index(drop=True)
+
+# ---- Implied quarterly Solow residual (quasi-TFP) ----------------------------------------------
+# ONS's annual Multi-Factor Productivity release is frozen at calendar-2024 (postponed pending the
+# LFS reweighting). We build a timely quarterly analogue from live ONS series:
+#     d ln A = d ln Y - (1 - a) d ln L - a d ln K
+# with Y = real GDP (ABMI), L = whole-economy hours worked (YBUS), a = capital share (100 - labour
+# share FZLN, /100), and K = a perpetual-inventory capital stock from quarterly nominal GFCF (NPQT).
+# The result is an ANNUALISED % growth rate of TFP, reported alongside market-sector output per hour.
+def _pim_capital(gfcf, dep=0.06, seed_mult=12.0):
+    """Simple perpetual-inventory capital stock (quarterly) from nominal GFCF. The seed is
+    seed_mult x the first observed GFCF (a crude steady-state approximation: K ~ I/dep; 12x at 6%
+    annual depreciation). Quarterly depreciation = dep/4. Returns [date, value]. The seed only
+    affects the earliest periods; the log-difference growth rate is insensitive to it after ~2yr."""
+    g = gfcf.dropna(subset=["value"]).sort_values("date").reset_index(drop=True)
+    if g.empty: return None
+    k, out = seed_mult * g.value.iloc[0], []
+    for _, r in g.iterrows():
+        k = k * (1 - dep / 4) + r.value
+        out.append({"date": r.date, "value": k})
+    return pd.DataFrame(out)
+
+def implied_solow_residual(gdp, hours, capshare, gfcf):
+    """Annualised YoY % growth of implied TFP from live ONS inputs. Each input is a tidy [date, value]
+    frame (quarterly); `capshare` is the capital share in PERCENT (100 - labour share), converted to a
+    fraction internally. Returns tidy [date, value] (% YoY), or None if inputs are missing."""
+    if any(x is None or len(x) == 0 for x in (gdp, hours, capshare, gfcf)):
+        return None
+    def q(df): return df.dropna(subset=["value"]).set_index("date")["value"].resample("QE").last().dropna()
+    Y, L = q(gdp), q(hours)
+    cs = q(capshare) / 100.0                                     # capital share as a fraction (alpha)
+    K = _pim_capital(gfcf)
+    if K is None: return None
+    Kq = K.set_index("date")["value"].resample("QE").last().dropna()
+    idx = Y.index.intersection(L.index).intersection(cs.index).intersection(Kq.index)
+    if len(idx) < 8: return None
+    Y, L, cs, Kq = Y.reindex(idx), L.reindex(idx), cs.reindex(idx), Kq.reindex(idx)
+    dY = np.log(Y).diff(4); dL = np.log(L).diff(4); dK = np.log(Kq).diff(4)
+    alpha = cs.rolling(4, min_periods=1).mean()                 # smooth the noisier capital share
+    # d ln A = d ln Y - (1-a) d ln L - a d ln K
+    tfp = (dY - (1 - alpha) * dL - alpha * dK) * 100            # annualised % (4-quarter log-diff)
+    out = tfp.dropna().reset_index(); out.columns = ["date", "value"]
+    return out

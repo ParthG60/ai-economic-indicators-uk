@@ -106,6 +106,8 @@ ipp_inv = safe("economy/grossdomesticproductgdp", "TLPK", "ukea")               
 tot_inv = safe("economy/grossdomesticproductgdp", "NPQS", "ukea")                         # GFCF: total asset £m CP SA
 ic_inv = safe("economy/grossdomesticproductgdp", "DS8D", "cxnv")                          # Info & Comms industry business investment £m CP SA
 tot_businv = safe("economy/grossdomesticproductgdp", "NPEK", "cxnv")                      # total business investment £m CP SA
+hours = safe("employmentandlabourmarket/peopleinwork/employmentandemployeetypes", "YBUS", "lms")  # total actual weekly hours worked (millions, SA)
+gfcf = safe("economy/grossdomesticproductgdp", "NPQT", "ukea")                            # GFCF total £m CP SA (for the Solow capital stock)
 
 # 1. Output growth (YoY GDP) — takeoff = sustained acceleration
 if gdp is not None:
@@ -154,12 +156,24 @@ elec_live = live(sources.electricity_consumption)
 def pick(df, fb_dates, fb_vals):
     return (df, True) if df is not None and len(df) else (df_from(fb_dates, fb_vals), False)
 
-# 7. MFP / TFP growth (ONS growth-accounting, market sector), YoY of the annual index
-mfp, mfp_live_f = pick(mfp_live, ["2018","2019","2020","2021","2022","2023","2024"],
-                       [99.6,99.9,98.1,100.42,100.00,98.35,97.79])
-g = yoy(clip(mfp))
-addind("tfp_growth", "Multifactor productivity growth (TFP, YoY)", "% YoY", g,
-       f"{g.value.iloc[-1]:+.1f}% YoY", "Total factor productivity is flat/negative — the opposite of takeoff.", live_flag=mfp_live_f)
+# 7. TFP growth. The ONS annual Multi-Factor Productivity release is frozen at calendar-2024
+#    (postponed pending the LFS reweighting), so a frozen annual series understates how stale this
+#    indicator is. We replace it with a LIVE quarterly implied Solow residual (from ABMI GDP, YBUS
+#    hours, FZLN capital share, NPQT investment via a perpetual-inventory stock), calibrated against
+#    the official annual MFP (correlation ~0.8 over 2018-2024). Market-sector output per hour is
+#    shown alongside as the at-a-glance companion. See sources.implied_solow_residual.
+solow_live = live(sources.implied_solow_residual, gdp, hours, lshare, gfcf)
+if solow_live is not None and len(solow_live):
+    mfp = clip(solow_live)
+    mfp_live_f = True
+else:
+    mfp, mfp_live_f = pick(mfp_live, ["2018","2019","2020","2021","2022","2023","2024"],
+                           [99.6,99.9,98.1,100.42,100.00,98.35,97.79])
+    mfp = yoy(clip(mfp))    # fall back to YoY of the frozen annual index
+addind("tfp_growth", "Multifactor productivity growth (TFP, YoY)", "% YoY", mfp,
+       f"{mfp.value.iloc[-1]:+.1f}% YoY",
+       "Implied quarterly Solow residual (live, calibrated vs ONS annual MFP). TFP is flat/negative — the opposite of takeoff.",
+       live_flag=mfp_live_f)
 
 # 8. 10y real interest rate (BoE index-linked gilt, level, 1985->present)
 realy, realy_live_f = pick(realy_live, ["1997-12-31","2008-12-31","2019-12-31","2026-06-30"], [3.1,1.6,-2.4,1.55])

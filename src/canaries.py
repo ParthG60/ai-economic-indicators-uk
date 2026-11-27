@@ -59,7 +59,7 @@ adv.index.name = "date"
 # ---- 3. advert-weighted exposure quintiles (Q1 least exposed ... Q5 most) ----
 size = adv.mean()                                   # avg monthly adverts per occupation = weight
 occ = pd.DataFrame({"exposure": expo.loc[size.index, "exposure"], "size": size}).dropna()
-occ = occ.sort_values("exposure")
+occ = occ.sort_values("exposure", kind="stable")   # stable: deterministic order among tied scores
 occ["cum_share"] = occ["size"].cumsum() / occ["size"].sum()
 occ["quintile"] = (np.minimum((occ["cum_share"] * 5).astype(int), 4) + 1)   # 1..5
 occ.to_csv(os.path.join(DATA, "occupation_exposure_quintiles.csv"))

@@ -66,6 +66,41 @@ if bics_live is not None and len(bics_live):
     print(f"  BICS 10+ spine: LIVE (ONS article) — latest {bics.date.iloc[-1]} = {bics.firm_10plus_pct.iloc[-1]:.1f}%")
 else:
     print("  BICS 10+ spine: curated fallback (live article unavailable)")
+
+# Raw-wave overlay: the ONS article trails the raw BICS waves (article ends wave 159, raw wave 165 is
+# published). The raw workbook uses a DIFFERENT question basis, so its LEVEL is higher than the
+# article's headline (W159: raw 46.4% vs article 34.9%). We therefore do NOT overwrite the canonical
+# level: we apply the raw workbook's wave-on-wave RATIO to the article's last headline, extending the
+# spine to the newest wave on the same basis. Reported separately as *_raw for transparency.
+bics_raw = _live(sources.bics_wave_latest)
+if bics_raw is not None and len(bics_raw):
+    bics_raw.to_csv(os.path.join(DATA,"bics_raw_wave.csv"), index=False)
+    # anchor: article headline at its last wave, and raw level at the same wave
+    last_art = bics.dropna(subset=["firm_10plus_pct"]).iloc[-1]
+    art_wave = last_art.wave
+    raw_anchor = bics_raw[bics_raw.wave == art_wave]
+    if len(raw_anchor) and pd.notna(art_wave):
+        anchor_raw = raw_anchor.iloc[0].firm_10plus_pct
+        newer = bics_raw[(bics_raw.wave > art_wave) & (bics_raw.firm_10plus_pct.notna())].copy()
+        if len(newer):
+            # ratio-anchor the raw-workbook level onto the article's canonical headline
+            newer["firm_10plus_pct"] = (newer.firm_10plus_pct / anchor_raw) * last_art.firm_10plus_pct
+            existing_waves = set(bics.wave.dropna().astype(int))
+            newer = newer[~newer.wave.isin(existing_waves)]          # dedup: never double-append a wave
+            for _, r in newer.iterrows():
+                bics = pd.concat([bics, pd.DataFrame([{
+                    "date": r.date, "wave": r.wave, "firm_10plus_pct": round(r.firm_10plus_pct, 1),
+                    "headline_all_pct": None, "headline_250plus_pct": None,
+                    "adhoc_using_pct": None, "adhoc_planning_pct": None}])], ignore_index=True)
+            bics = bics.sort_values("date").reset_index(drop=True)
+            print(f"  BICS 10+ spine: extended to wave {int(newer.wave.max())} via raw workbook "
+                  f"(anchored on article W{int(art_wave)}={last_art.firm_10plus_pct:.1f}%) "
+                  f"— latest {bics.date.iloc[-1]} = {bics.firm_10plus_pct.iloc[-1]:.1f}%")
+        else:
+            print(f"  BICS 10+ spine: raw workbook has no wave newer than {int(art_wave)} — spine unchanged")
+    else:
+        print(f"  ! BICS raw workbook: no anchor wave {art_wave} present (waves {list(bics_raw.wave)}) "
+              f"— spine NOT extended, article headline kept as-is")
 bics.to_csv(os.path.join(DATA,"bics_firm_adoption.csv"), index=False)
 
 # BICS by sector (DSIT ad-hoc, % currently using AI)
@@ -109,6 +144,43 @@ else:
     print("  OPN sentiment: curated fallback (live release unavailable)")
 opn.to_csv(os.path.join(DATA,"opn_individual_sentiment.csv"), index=False)
 
+# ---------------------------------------------------------------- 2c. LARGE-SAMPLE SURVEY COMPARISON
+# Higher-quality UK surveys that measure firm AI adoption on different definitions/samples. Kept
+# SEPARATE from the ONS BICS spine (they are not comparable levels) — a benchmarking panel showing
+# how widely the UK headline number moves with question wording, sample and weighting.
+# Sources: BoE Decision Maker Panel (Yotzov et al. 2026, fieldwork May-Jul 2026, 10+ employees, 88%
+# employment-weighted / 83% business-weighted); DSIT AI adoption survey 2026 (5+ employees, 32%);
+# DSIT UK Business Data Survey 2026 (all firms 35%, 10+ 53%); Lloyds Business Barometer (Jul 2026,
+# 61%); British Chambers of Commerce / Atos (Feb 2026, 54%).
+survey_compare = pd.DataFrame({
+    "survey": ["ONS BICS", "DSIT AI adoption", "DSIT Business Data", "BCC / Atos",
+               "Lloyds Barometer", "BoE Decision Maker Panel"],
+    "firm_pct": [37.0, 32, 53, 54, 61, 88],
+    "basis":   ["10+ employees, current use (technologies)",
+                "5+ employees, piloting counts as use",
+                "10+ employees, free or paid tools incl. search",
+                "Chamber members, unweighted",
+                "Turnover-threshold firms, reweighted",
+                "10+ employees, employment-weighted"],
+    "fieldwork": ["Sep-Oct 2026", "Jan-Apr 2026", "Oct 2025-Jan 2026", "Jan-Feb 2026", "Jul 2026", "May-Jul 2026"],
+})
+survey_compare.to_csv(os.path.join(DATA,"survey_comparison.csv"), index=False)
+
+# ---------------------------------------------------------------- 2d. ENTERPRISE SPEND (Stripe UK)
+# The Stripe AI Index (Ernie Tedeschi, Stripe Economics, Nov 2026) tracks weekly pay-ins volume for
+# ~20,000 AI-native businesses, with a US / EU / UK split — the only transaction-based AI revenue
+# barometer with a UK cut. Stripe reports UK AI application companies earn ~15x less than US peers
+# in aggregate, and that UK AI-native firm growth leads traditional SaaS. This is a spend/revenue
+# signal (what firms actually pay for), complementing survey adoption (what firms say they use).
+stripe_ai = pd.DataFrame({
+    "metric":   ["AI-native revenue growth (52w, aggregate)", "AI-native revenue growth (52w, median)",
+                 "Traditional SaaS growth (52w, aggregate)", "UK vs US AI-app aggregate revenue"],
+    "value":    [103, 41, 33, 1/15],
+    "display":  ["+103%", "+41%", "+33%", "~1/15 of US"],
+    "source":   ["Stripe AI Index (Nov 2026)"]*4,
+})
+stripe_ai.to_csv(os.path.join(DATA,"stripe_ai_uk.csv"), index=False)
+
 # ---------------------------------------------------------------- 3. FINANCIAL SERVICES: BoE/FCA
 boe_fs = pd.DataFrame({
     "year":[2019,2022,2024],
@@ -127,7 +199,7 @@ xcountry = pd.DataFrame({
     "robotics_pct":[13,14,4,7],
 })
 xcountry.to_csv(os.path.join(DATA,"crosscountry_firm_adoption.csv"), index=False)
-print("  Curated (no auto-parsable feed): Ofcom adults, BoE/FCA financial services, Yotzov cross-country")
+print("  Curated (no auto-parsable feed): Ofcom adults, BoE/FCA financial services, DMP survey comparison, Stripe AI Index")
 
 # ================================================================ CHARTS
 def _x(dates): return pd.to_datetime([d+"-01" for d in dates])
@@ -179,6 +251,20 @@ ax.yaxis.set_major_formatter(PercentFormatter()); ax.set_ylim(0,90)
 ax.set_title("Firm AI adoption: UK vs peers (any AI)", fontweight="bold"); ax.set_ylabel("% of firms")
 fig.text(0.01,0.01,"Source: Yotzov et al., 'Firm Data on AI', NBER w34836 (2026); UK via BoE Decision Maker Panel", fontsize=7, color="#666")
 fig.tight_layout(rect=(0,0.03,1,1)); fig.savefig(os.path.join(CHARTS,"4_crosscountry_firm_adoption.png")); plt.close(fig)
+
+# Chart 5: UK survey comparison (the number moves with the question)
+fig, ax = plt.subplots(figsize=(8,4.4))
+sc = survey_compare.sort_values("firm_pct")
+cols = ["#36c" if s=="ONS BICS" else "#c77" if "Decision Maker" in s else "#bbc"
+        for s in sc.survey]
+ax.barh(sc.survey, sc.firm_pct, color=cols)
+for i,(v,b) in enumerate(zip(sc.firm_pct, sc.basis)):
+    ax.text(v+1, i, f"{v:.0f}%  · {b}", va="center", fontsize=7.5, color="#444")
+ax.xaxis.set_major_formatter(PercentFormatter()); ax.set_xlim(0,100)
+ax.set_title("UK firm AI adoption depends on who you ask", fontweight="bold")
+ax.set_xlabel("% of firms using AI (latest wave each)")
+fig.text(0.01,0.01,"Sources: ONS BICS, BoE Decision Maker Panel, DSIT, Lloyds, BCC. Definitions differ — not directly comparable.", fontsize=7, color="#666")
+fig.tight_layout(rect=(0,0.03,1,1)); fig.savefig(os.path.join(CHARTS,"5_survey_comparison.png")); plt.close(fig)
 
 print("Adoption Monitor built:")
 print("  CSVs   ->", DATA)

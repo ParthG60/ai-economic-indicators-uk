@@ -90,13 +90,16 @@ opn = pd.read_csv(D("adoption", "opn_individual_sentiment.csv")); opn["d"] = pd.
 sec = pd.read_csv(D("adoption", "bics_firm_adoption_by_sector.csv"))
 xc = pd.read_csv(D("adoption", "crosscountry_firm_adoption.csv"))
 ukr = xc[xc.country == "United Kingdom"].iloc[0]
-firms_month = bics.d.iloc[-1].strftime("%B %Y")     # latest BICS wave, e.g. "June 2026"
+surv = pd.read_csv(D("adoption", "survey_comparison.csv"))
+stripe = pd.read_csv(D("adoption", "stripe_ai_uk.csv"))
+firms_month = bics.d.iloc[-1].strftime("%B %Y")     # latest BICS wave, e.g. "September 2026"
 
 adoption_cards = "".join([
     card("UK firms using AI", f"{bics.firm_10plus_pct.iloc[-1]:.0f}%", f"ONS BICS, 10+ employees · from {bics.firm_10plus_pct.iloc[0]:.0f}% (Sep-23)", BLUE),
     card("UK adults using AI", f"{ind.ofcom_adults_used_ai_pct.dropna().iloc[-1]:.0f}%", f"Ofcom · from {ind.ofcom_adults_used_ai_pct.dropna().iloc[0]:.0f}% (2023)", ACCENT),
     card("Adults: “AI will benefit me”", f"{opn.agree_ai_benefits_me_pct.iloc[-1]:.0f}%", f"ONS OPN sentiment · from {opn.agree_ai_benefits_me_pct.iloc[0]:.0f}% (Nov-23)", ORANGE),
     card("Large firms (250+)", f"{bics.headline_250plus_pct.dropna().iloc[-1]:.0f}%", "ONS BICS · latest", BLUE),
+    card("BoE panel (10+ firms)", f"{surv[surv.survey.str.contains('Decision Maker')].firm_pct.iloc[0]:.0f}%", "Decision Maker Panel · broad question basis", MUTED),
     card("UK firms vs peers", f"{ukr.any_ai_pct:.0f}%", f"any AI · US {xc[xc.country=='United States'].any_ai_pct.iloc[0]:.0f}% / DE {xc[xc.country=='Germany'].any_ai_pct.iloc[0]:.0f}%", NAVY),
 ])
 
@@ -128,8 +131,30 @@ cols = [ORANGE if c == "United Kingdom" else "#bcccd6" for c in xc.country]
 f4.add_bar(x=xc.country, y=xc.any_ai_pct, marker_color=cols, hovertemplate="%{x}<br>any AI: %{y:.0f}%<extra></extra>", showlegend=False)
 style(f4, h=300, pct=True, unified=False, legend=False)
 
+# f5: UK survey comparison — the adoption number moves with the question, sample and weighting
+survs = surv.sort_values("firm_pct")
+f5 = go.Figure()
+scols = [BLUE if s == "ONS BICS" else ORANGE if "Decision Maker" in s else "#bcccd6" for s in survs.survey]
+f5.add_bar(y=survs.survey, x=survs.firm_pct, orientation="h", marker_color=scols,
+           customdata=survs.basis, hovertemplate="%{y}<br>%{x:.0f}%<br>%{customdata}<extra></extra>", showlegend=False)
+style(f5, h=360, pct=True, unified=False, legend=False); f5.update_xaxes(ticksuffix="%", range=[0, 100])
+
+# f6: Stripe AI Index — enterprise spend/revenue (what firms pay for), with a UK cut
+st = stripe[stripe.metric.str.contains("growth")].copy()
+f6 = go.Figure()
+f6.add_bar(x=st.display, y=st.value, marker_color=[BLUE, BLUE, "#bcccd6"], text=st.display, textposition="outside",
+           customdata=st.metric, hovertemplate="%{customdata}<br>%{y:.0f}%<extra></extra>", showlegend=False)
+style(f6, h=320, unified=False, legend=False)
+f6.update_yaxes(title_text="52-week revenue growth (%)", title_font=dict(size=11))
+f6.add_annotation(x=0.5, y=0.96, xref="paper", yref="paper", showarrow=False,
+                  text="UK AI-app revenue ≈ 1/15 of US in aggregate", font=dict(size=11, color=MUTED))
+
 adoption_charts = (chart(f1, "Firm AI adoption") + chart(f2, "Individuals: use &amp; sentiment")
-                   + chart(f3, "Adoption by sector (hover for each value)") + chart(f4, "UK firms vs peers"))
+                   + chart(f3, "Adoption by sector (hover for each value)") + chart(f4, "UK firms vs peers")
+                   + chart(f5, "UK firm adoption depends on who you ask",
+                           "Same country, same question — the headline moves with sample, weighting and what counts as AI.")
+                   + chart(f6, "Enterprise AI spend &amp; revenue (Stripe AI Index)",
+                           "Transaction-based: AI-native firms grew 103% YoY vs 33% for non-AI software. The UK slice is small — UK AI-app revenue is roughly a fifteenth of the US."))
 
 # ============================================================ TAKEOFF
 sc = pd.read_csv(D("takeoff", "scorecard.csv"))
@@ -284,6 +309,95 @@ canaries_grid = (
     + chart(fwfh, "The catch: among on-site young workers, the decline disappears",
             "Restrict to on-site young workers and the most-exposed line recovers. The fall lives in home-workable roles."))
 
+# --- RTI (administrative payroll) — the survey-free cross-check --------------------------------
+# Read from data/canaries/canaries_rti_*.csv if present (produced by canaries_rti.py).
+def _rti(name):
+    p = D("canaries", name)
+    return pd.read_csv(p, parse_dates=["date"]) if os.path.exists(p) else None
+
+rti_exp = _rti("canaries_rti_exposure.csv")
+rti_age = _rti("canaries_rti_age.csv")
+rti_flow = _rti("canaries_rti_flows.csv")
+rti_extra_charts, rti_extra_cards, rti_churn_card = "", "", ""
+if rti_exp is not None and rti_exp.dropna().shape[0] > 0:
+    re_ = rti_exp.dropna(subset=["high_exposure", "low_exposure"])
+    fe = go.Figure()
+    fe.add_scatter(x=re_.date, y=re_.high_exposure, name="High-exposure sectors", line=dict(color=ORANGE, width=2.8),
+                   hovertemplate="High-exposure: %{y:.1f}<extra></extra>")
+    fe.add_scatter(x=re_.date, y=re_.low_exposure, name="Low-exposure sectors", line=dict(color=BLUE, width=2.8),
+                   hovertemplate="Low-exposure: %{y:.1f}<extra></extra>")
+    fe.add_hline(y=100, line=dict(color="#c4cad4", width=1, dash="dash")); chatgpt_line(fe)
+    style(fe); fe.update_yaxes(title_text="Payrolled employment index, 2022 Q4 = 100", title_font=dict(size=11))
+    rti_extra_charts += chart(fe, "Cross-check (HMRC payroll): payrolled jobs by sector exposure",
+                              "Not a survey — the full monthly PAYE payroll census. High-exposure sectors have held up "
+                              "about as well as low-exposure ones, a milder picture than the survey-based charts above.")
+    gap_now = re_.iloc[-1].gap
+    rti_extra_cards += card("High- vs low-exposure payroll", f"{gap_now:+.1f} pts", "HMRC RTI · high minus low, vs 2022 Q4", MUTED)
+
+if rti_age is not None and rti_age.dropna().shape[0] > 0:
+    ra = rti_age.dropna(subset=["young_18_24", "all_ages"])
+    ya = go.Figure()
+    ya.add_scatter(x=ra.date, y=ra.young_18_24, name="Aged 18–24", line=dict(color=ORANGE, width=2.8),
+                   hovertemplate="Aged 18–24: %{y:.1f}<extra></extra>")
+    ya.add_scatter(x=ra.date, y=ra.all_ages, name="All ages", line=dict(color=BLUE, width=2.0),
+                   hovertemplate="All ages: %{y:.1f}<extra></extra>")
+    ya.add_hline(y=100, line=dict(color="#c4cad4", width=1, dash="dash")); chatgpt_line(ya)
+    style(ya); ya.update_yaxes(title_text="Payrolled employment index, 2022 Q4 = 100", title_font=dict(size=11))
+    rti_extra_charts += chart(ya, "Cross-check (HMRC payroll): young workers vs all ages",
+                              "Payrolled employment for 18–24 year-olds has been flat since late 2022 while the total grew, "
+                              "so young people are a falling share of the payroll — but the level has not collapsed.")
+
+if rti_flow is not None and rti_flow.dropna(subset=["inflows", "outflows"]).shape[0] > 0:
+    rf = rti_flow.dropna(subset=["inflows", "outflows"]).copy()
+    ff = go.Figure()
+    ff.add_scatter(x=rf.date, y=rf.inflows.rolling(12, min_periods=6).mean(), name="Gross hires",
+                   line=dict(color=ORANGE, width=2.8), hovertemplate="Hires: %{y:,.0f}<extra></extra>")
+    ff.add_scatter(x=rf.date, y=rf.outflows.rolling(12, min_periods=6).mean(), name="Separations",
+                   line=dict(color=BLUE, width=2.8), hovertemplate="Separations: %{y:,.0f}<extra></extra>")
+    chatgpt_line(ff); style(ff); ff.update_yaxes(title_text="Workers per month (12-month average)", title_font=dict(size=11))
+    rti_extra_charts += chart(ff, "The churn freeze: fewer hires <i>and</i> fewer separations",
+                              "Gross hiring and separations have both fallen since late 2022 — a low-hire, low-fire labour "
+                              "market. Firms are not replacing leavers at the old rate, consistent with a collapsed hiring signal.")
+    pre = rf[rf.date <= pd.Timestamp("2022-10-01")].tail(12).inflows.mean()
+    now = rf.tail(12).inflows.mean()
+    rti_churn_card = card("Hires vs pre-2022", f"{(now/pre-1)*100:+.0f}%", "gross monthly hires (HMRC RTI, 12m avg)", ORANGE)
+    rti_extra_cards += rti_churn_card
+
+# --- exposure synthesis (ILO theoretical vs Anthropic observed) --------------------------------
+syn_path = os.path.join(ROOT, "reference", "exposure_synthesis.csv")
+if os.path.exists(syn_path):
+    syn = pd.read_csv(syn_path).dropna(subset=["ilo_exposure", "aei_automation"])
+    fs = go.Figure()
+    fs.add_scatter(x=[0, 0.6], y=[0, 0.6], mode="lines", line=dict(color="#c4cad4", width=1, dash="dash"),
+                   showlegend=False, hoverinfo="skip")
+    fs.add_scatter(x=syn.ilo_exposure, y=syn.aei_automation, mode="markers+text", text=syn.major_name,
+                   textposition="top center", textfont=dict(size=10), marker=dict(color=ACCENT, size=11),
+                   hovertemplate="%{text}<br>ILO exposure: %{x:.2f}<br>AEI automation: %{y:.2f}<extra></extra>",
+                   showlegend=False)
+    style(fs, h=380, unified=False, legend=False)
+    fs.update_xaxes(title_text="ILO 2025 theoretical exposure", title_font=dict(size=11), range=[0.1, 0.6])
+    fs.update_yaxes(title_text="Anthropic observed automation share", title_font=dict(size=11), range=[0.25, 0.55])
+    rti_extra_charts += chart(fs, "Theory vs practice: what looks exposed vs what AI is used for",
+                              "Each dot is an occupation group. Above the line, AI is used more than its theoretical exposure "
+                              "suggests; below, less. Clerical work ranks top on both.")
+
+canaries_card_list = [
+    card("Young in most-exposed jobs", f"{summ.young_q5:+.1f}%", "age 22-25 · employment vs 2022 Q4", ORANGE),
+    card("Hiring into exposed jobs", f"{hire_q5:+.0f}%", "age 22-30 recent hires vs 2022 Q4 · the mechanism", ORANGE),
+    card("On-site young, WFH-adjusted", f"{wcl.onsite_Q5-100:+.1f}%", "decline vanishes among on-site workers", ACCENT),
+    card("Older workers (control)", f"{summ.prime_q5:+.1f}%", "age 35-49, most-exposed · ~flat", MUTED),
+]
+if rti_exp is not None and rti_exp.dropna().shape[0] > 0:
+    canaries_card_list.append(card("High- vs low-exposure payroll", f"{re_.iloc[-1].gap:+.1f} pts",
+                                   "HMRC RTI cross-check · high minus low, vs 2022 Q4", MUTED))
+if rti_flow is not None and rti_flow.dropna(subset=["inflows"]).shape[0] > 0:
+    _rf = rti_flow.dropna(subset=["inflows"])
+    _pre = _rf[_rf.date <= pd.Timestamp("2022-10-01")].tail(12).inflows.mean()
+    _now = _rf.tail(12).inflows.mean()
+    canaries_card_list.append(card("Hires vs pre-2022", f"{(_now/_pre-1)*100:+.0f}%",
+                                   "gross monthly hires (HMRC RTI, 12m avg)", ORANGE))
+canaries_cards = "".join(canaries_card_list)
+
 # ============================================================ ASSEMBLE
 # Zoom/reflow-resistant resize: Plotly only re-lays-out on window.resize, but Chrome zoom and the grid
 # flipping columns reflow the chart boxes without firing it, so SVGs overflow and overlap. A
@@ -407,7 +521,8 @@ def nav(active):
 
 FOOT = ("<footer><div class='wrap' style='padding:0'>Built from public UK data: ONS (Business Insights survey, "
         "Labour Force Survey microdata via the UK Data Service, national accounts, productivity, trade, the Opinions "
-        "and Lifestyle Survey), Bank of England, the Department for Energy Security and Net Zero, and Ofcom. "
+        "and Lifestyle Survey), HMRC Pay As You Earn Real Time Information, Bank of England, the Department for Energy "
+        "Security and Net Zero, Ofcom, and Stripe. "
         "Occupational exposure from the ILO (2025); automation and augmentation shares from the Anthropic Economic "
         "Index; cross-country firm adoption from Yotzov and co-authors (2026). After the Stanford Digital Economy Lab. "
         "Colours are colour-blind-safe. Charts are interactive: hover, zoom, and click the legend. "
@@ -454,19 +569,25 @@ adoption_method = (
     "<h4>Where the numbers come from</h4>"
     "<p><b>Firms.</b> The ONS Business Insights and Conditions Survey, a regular survey of UK businesses. The headline "
     "line counts firms with 10 or more employees that say they currently use AI — the basis ONS now leads with, running "
-    f"to {firms_month}. A faint line shows the older all-business cut (including firms under 10 staff), which ONS stopped "
+    f"to {firms_month}. The newest wave is read straight from the raw ONS workbook, which publishes a month or two ahead "
+    "of the analytical article; its wave-on-wave change is anchored onto the article's headline so the level stays on the "
+    "canonical basis. A faint line shows the older all-business cut (including firms under 10 staff), which ONS stopped "
     "featuring after 2025; a third line, published by DSIT on a consistent definition, ran to Dec 2025.</p>"
     "<p><b>People.</b> Ofcom's Online Nation and Adults' Media Use surveys, for whether adults have used a generative-AI "
     "tool. Sentiment comes from the ONS Opinions and Lifestyle Survey, which asks whether people think AI will benefit them.</p>"
-    "<p><b>Other countries.</b> Firm adoption across countries is from Yotzov and co-authors (2026); the UK figure there "
-    "draws on the Bank of England's Decision Maker Panel.</p>"
+    "<p><b>Other surveys and countries.</b> The comparison chart puts the ONS headline beside other large UK surveys — the "
+    "Bank of England's Decision Maker Panel, DSIT's two surveys, Lloyds and the British Chambers of Commerce — to show how "
+    "far the number moves with the question. Cross-country firm adoption is from Yotzov and co-authors (2026).</p>"
+    "<p><b>Spend.</b> The Stripe AI Index tracks weekly payments to AI-native businesses, with a UK cut, as a transaction "
+    "counterpoint to survey adoption.</p>"
     "<h4>How to read it</h4>"
     "<p>The firm measures use different definitions and different base populations, so compare each line with its own "
     "past rather than reading across the lines. Survey questions also vary, which is why the levels differ.</p></div>")
 adoption_body = (
     "<div class='pagehead'><p class='eyebrow'>01 &middot; Adoption</p><h1>Who is using AI</h1>"
     "<p class='lede'>AI use is climbing on every measure. Among UK businesses with 10 or more employees, adoption has gone "
-    f"from roughly a tenth in 2023 to over a third by {firms_month}, and just over half of adults say they have used an AI tool.</p></div>"
+    f"from roughly a tenth in 2023 to {bics.firm_10plus_pct.iloc[-1]:.0f}% by {firms_month}, and just over half of adults say they have used an AI tool. "
+    "The headline number, though, depends heavily on who is asked and what counts — from around a third on the ONS survey to nearly nine in ten on the Bank of England's panel.</p></div>"
     f"<div class='cards'>{adoption_cards}</div>"
     f"<div class='grid2'>{adoption_charts}</div>"
     f"{adoption_method}")
@@ -484,9 +605,10 @@ trans_method = (
     "four levels are strong, mild, neutral, and contradictory. This is a test against history, not a forecast.</p>"
     "<h4>The series and their sources</h4>"
     "<p>Output, productivity, the labour and capital shares, trade and investment come from the ONS; the real interest "
-    "rate from the Bank of England; electricity from DESNZ. Two of the nine are annual official statistics whose "
-    "latest complete year is 2024 (multifactor productivity and electricity); computer-services imports now runs to "
-    "2025, and the rest run to late 2025 or early 2026.</p>"
+    "rate from the Bank of England; electricity from DESNZ. The productivity indicator no longer waits on the frozen "
+    "annual multifactor release: it is a live quarterly implied Solow residual, built from GDP, hours worked, the capital "
+    "share and investment, and calibrated against the official annual multifactor numbers. Electricity and trade are the "
+    "slower annual inputs; the quarterly series run to late 2026.</p>"
     "<h4>Why it is tuned for the UK</h4>"
     "<p>The UK buys AI more than it builds it, so the clearest signal is computer-services imports, the cloud and "
     "compute bought from abroad. Domestic-capital measures are weaker here than in the US, because the hardware is "
@@ -536,7 +658,15 @@ canaries_method = (
     "home-workable, and that overlap is not a coincidence: AI has landed hardest on knowledge and desk work, which is "
     "the work that can be done remotely. So an AI effect cannot be cleanly separated from a remote-work one. That is a "
     "reason for caution, not a reason to dismiss the signal. A firm-level causal test would need the ONS Secure Lab, and "
-    "the 2023 to 2024 survey samples are noisy, so read the trajectory rather than single points.</p></div>")
+    "the 2023 to 2024 survey samples are noisy, so read the trajectory rather than single points.</p>"
+    "<h4>Cross-check: the payroll census</h4>"
+    "<p>Because the Labour Force Survey is a shrinking survey, the charts also include a survey-free cross-check from "
+    "HMRC's Pay As You Earn Real Time Information — the administrative payroll returns of roughly 30 million employees, "
+    "monthly and complete. It lets us watch payrolled jobs by sector exposure, by age, and — using gross monthly hires "
+    "and separations — the hiring and firing margins directly. It tells a milder story than the survey: high-exposure "
+    "sectors have not shed jobs relative to low-exposure ones, and young workers' payrolled employment is flat rather "
+    "than falling. What it does confirm is the churn freeze: both hiring and separations are well below their pre-2022 "
+    "levels, a low-hire, low-fire labour market.</p></div>")
 canaries_guide = (
     "<div class='guide'>"
     "<div class='gcard'><p class='gl'>Exposure</p><p><b>Q5</b> is the desk and clerical work AI can do (data entry, "
@@ -555,7 +685,7 @@ canaries_body = (
     "(Brynjolfsson and co-authors, 2025), rebuilt on UK data.</p></div>"
     f"{canaries_guide}"
     f"<div class='cards'>{canaries_cards}</div>"
-    f"<div class='grid2'>{canaries_grid}</div>"
+    f"<div class='grid2'>{canaries_grid}{rti_extra_charts}</div>"
     f"{canaries_method}")
 page("canaries.html", "Labour market · UK AI Economic Indicators", "Labour market", canaries_body)
 

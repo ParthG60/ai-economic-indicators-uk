@@ -19,6 +19,7 @@ STEPS = [
     ("takeoff_tracker.py",     "Transformation — 9 live macro series"),
     ("canaries.py",            "Labour — Textkernel job adverts (live)"),
     ("canaries_employment.py", "Labour — APS employment, Nomis (live)"),
+    ("canaries_rti.py",        "Labour — HMRC RTI payroll, exposure + churn (live, no UKDS)"),
     ("canaries_lfs.py",        "Labour — LFS age x exposure (local-only)"),
     ("canaries_lfs_detail.py", "Labour — LFS gradient/roles/WFH (local-only)"),
     ("canaries_lfs_hiring.py", "Labour — LFS hiring gate (local-only)"),

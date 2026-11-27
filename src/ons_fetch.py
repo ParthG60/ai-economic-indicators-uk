@@ -17,12 +17,23 @@ def fetch_bytes(url, cache_name, max_age=86400):
     return r.content
 
 def resolve_ons_current_xlsx(dataset_page_url):
-    """Scrape an ONS dataset landing page for its /current/*.xlsx download link (filenames rotate)."""
-    import re
-    html = requests.get(dataset_page_url, headers=HDRS, timeout=60).text
-    m = re.findall(r'/file\?uri=[^"\']*?/current/[^"\']*?\.xlsx', html)
-    if not m: raise RuntimeError(f"no current xlsx found on {dataset_page_url}")
-    return "https://www.ons.gov.uk" + m[0].replace("&amp;", "&")
+    """Scrape an ONS dataset landing page for its /current/*.xlsx download link (filenames rotate).
+    Retries a few times on 429/5xx (the ONS host rate-limits bursts)."""
+    import re, time
+    last = None
+    for attempt in range(4):
+        try:
+            r = requests.get(dataset_page_url, headers=HDRS, timeout=60)
+            if r.status_code == 429:
+                raise requests.HTTPError("429 rate-limited")
+            r.raise_for_status()
+            m = re.findall(r'/file\?uri=[^"\']*?/current/[^"\']*?\.xlsx', r.text)
+            if not m:
+                raise RuntimeError(f"no current xlsx found on {dataset_page_url}")
+            return "https://www.ons.gov.uk" + m[0].replace("&amp;", "&")
+        except Exception as e:
+            last = e; time.sleep(4 * (attempt + 1))
+    raise RuntimeError(f"could not resolve current xlsx on {dataset_page_url}: {last}")
 
 def fetch_series(path, cdid, dataset, prefer="quarters"):
     """Return a tidy DataFrame [date, value] for an ONS series. Caches JSON locally."""

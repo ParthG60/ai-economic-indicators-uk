@@ -58,7 +58,7 @@ base = BASE_YEAR if BASE_YEAR in years else years[0]
 
 # ---- 3. employment-weighted exposure quintiles (base-year employment weights) ----
 socs = [s for s in emp.columns if s in expo.index]
-occ = pd.DataFrame({"exposure": expo.loc[socs], "w": emp.loc[base, socs]}).dropna().sort_values("exposure")
+occ = pd.DataFrame({"exposure": expo.loc[socs], "w": emp.loc[base, socs]}).dropna().sort_values("exposure", kind="stable")
 occ["cum"] = occ.w.cumsum() / occ.w.sum()
 occ["quintile"] = np.minimum((occ["cum"] * 5).astype(int), 4) + 1
 occ["title"] = [names.get(s, str(s)) for s in occ.index]

@@ -1,6 +1,6 @@
 key,indicator,period,period_date,score
 output_growth,"Output growth (GDP, YoY)",2022,2022-12-31,mild
-labour_productivity_growth,"Labour productivity growth (output/hr, YoY)",2022,2022-12-31,neutral
+labour_productivity_growth,"Labour productivity growth (output/hr, YoY)",2022,2022-12-31,contradictory
 computer_services_imports,Computer-services imports (% of total imports),2022,2022-12-31,mild
 capital_share,Capital share of income (100 - labour share),2022,2022-12-31,mild
 tfp_growth,"Multifactor productivity growth (TFP, YoY)",2022,2022-12-31,neutral
