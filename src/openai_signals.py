@@ -50,9 +50,35 @@ def build():
             if c not in age.columns:
                 age[c] = pd.NA
 
-        out = gb.merge(age[["date"] + AGE_COLS], on="date", how="outer").sort_values("date")
-    out = out.drop_duplicates(subset="date").reset_index(drop=True)
-    return out.reset_index(drop=True)
+        # 3. UK monthly topic shares.
+        tp = _read(zf, base + "share_of_messages_by_topic_country_month.csv")
+        gb_tp = tp[tp.country == "GB"].copy()
+        gb_tp["date"] = pd.to_datetime(gb_tp.month)
+        top = gb_tp.pivot_table(index="date", columns="topic", values="share_of_messages").reset_index()
+        top_cols = [c for c in top.columns if c != "date"]
+        top = top.rename(columns={c: f"topic_{c.lower().replace(' ', '_').replace('-', '_').replace('/', '_')}" for c in top_cols})
+
+        # 4. UK monthly work-related topic shares.
+        tw = _read(zf, base + "share_of_messages_by_topic_work_related_country_month.csv")
+        gb_tw = tw[(tw.country == "GB") & (tw.work_related == 1)].copy()
+        gb_tw["date"] = pd.to_datetime(gb_tw.month)
+        wtop = gb_tw.pivot_table(index="date", columns="topic", values="share_of_messages").reset_index()
+        wtop_cols = [c for c in wtop.columns if c != "date"]
+        wtop = wtop.rename(columns={c: f"work_topic_{c.lower().replace(' ', '_').replace('-', '_').replace('/', '_')}" for c in wtop_cols})
+
+        # Merge on date, sort, and assert monotonic uniqueness
+        out = gb.merge(age[["date"] + AGE_COLS], on="date", how="outer")
+        out = out.merge(top, on="date", how="outer")
+        out = out.merge(wtop, on="date", how="outer")
+        out = out.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
+        assert out.date.is_unique, "OpenAI signals contains non-unique dates"
+        assert out.date.is_monotonic_increasing, "OpenAI signals dates not monotonically increasing"
+        # Explicitly verify required topic columns are present
+        req_topics = ["topic_multimedia", "topic_self_expression", "topic_practical_guidance",
+                      "topic_seeking_information", "topic_writing", "topic_technical_help"]
+        for col in req_topics:
+            assert col in out.columns, f"Expected topic column {col} missing from OpenAI Signals UK"
+    return out
 
 
 def main():

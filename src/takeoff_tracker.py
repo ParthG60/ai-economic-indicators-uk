@@ -278,17 +278,21 @@ score_df = pd.DataFrame(rows)
 score_df.to_csv(os.path.join(DATA, "scorecard.csv"), index=False)
 
 # ---------------------------------------------------------------- score history (heatmap)
-# Score each indicator as-of each YEAR-END across the AI era (2022->latest). Quarterly was static —
-# UK macro evidence doesn't flip quarter-to-quarter (only 1 of 9 moved). Annual columns from 2022
-# (eve of ChatGPT) show real movement: imports build mild->strong, productivity/TFP dip, etc.
+# Score each indicator by calendar quarter across the AI era (2022 Q1 -> latest).
 def score_asof(v, asof):
     sub = v["df"][v["df"].date <= asof]
     return score_z(sub, share=v["share"], higher=v["higher"])[0] if len(sub) >= 2 else None
-latest_all = max(v["df"].date.max() for v in S.values())
-periods = [pd.Timestamp(f"{y}-12-31") for y in range(2022, latest_all.year + 1)]
-hist = [{"key": k, "indicator": v["label"], "period": str(p.year),
+
+quarters = []
+for y in range(2022, 2027):
+    for q, m, d in [(1, 3, 31), (2, 6, 30), (3, 9, 30), (4, 12, 31)]:
+        p = pd.Timestamp(f"{y}-{m:02d}-{d}")
+        if p <= pd.Timestamp("2026-09-30"):
+            quarters.append((f"{y} Q{q}", p))
+
+hist = [{"key": k, "indicator": v["label"], "period": qlabel,
          "period_date": p.date(), "score": score_asof(v, p)}
-        for p in periods for k, v in S.items() if score_asof(v, p)]
+        for qlabel, p in quarters for k, v in S.items() if score_asof(v, p)]
 pd.DataFrame(hist).to_csv(os.path.join(DATA, "scorecard_history.csv"), index=False)
 
 # ---------------------------------------------------------------- summary scorecard chart

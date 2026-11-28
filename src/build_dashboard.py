@@ -102,77 +102,68 @@ adoption_cards = "".join([
     card("Adults: “AI will benefit me”", f"{opn.agree_ai_benefits_me_pct.iloc[-1]:.0f}%", f"ONS OPN sentiment · from {opn.agree_ai_benefits_me_pct.iloc[0]:.0f}% (Nov-23)", ORANGE),
     card("Large firms (250+)", f"{bics.headline_250plus_pct.dropna().iloc[-1]:.0f}%", "ONS BICS · latest", BLUE),
     card("BoE panel (10+ firms)", f"{surv[surv.survey.str.contains('Decision Maker')].firm_pct.iloc[0]:.0f}%", "Decision Maker Panel · broad question basis", MUTED),
-    card("UK firms vs peers", f"{ukr.any_ai_pct:.0f}%", f"any AI · US {xc[xc.country=='United States'].any_ai_pct.iloc[0]:.0f}% / DE {xc[xc.country=='Germany'].any_ai_pct.iloc[0]:.0f}%", NAVY),
 ])
 
+# --- Adoption charts (clean 3-chart layout: Diffusion, Sentiment, Domain Usage Intensity)
+# f1: Diffusion — share of population (adults) and businesses (firms) using AI
 f1 = go.Figure()
-f1.add_scatter(x=bics.d, y=bics.firm_10plus_pct, name="All firms, 10+ employees (BICS)", line=dict(color=BLUE, width=2.8), hovertemplate="%{y:.1f}%")
+f1.add_scatter(x=bics.d, y=bics.firm_10plus_pct, name="Businesses using AI (ONS BICS, 10+ employees)",
+               line=dict(color=BLUE, width=2.8), mode="lines+markers", hovertemplate="%{y:.1f}%")
 ba = bics.dropna(subset=["headline_all_pct"])
-f1.add_scatter(x=ba.d, y=ba.headline_all_pct, name="All businesses, incl. micro (to 2025)", line=dict(color="#c3ccd4", width=1.6), hovertemplate="%{y:.0f}%")
-f1.add_scatter(x=bics.d, y=bics.adhoc_using_pct, name="Consistent definition (DSIT)", line=dict(color="#8aa0ad", width=1.8, dash="dash"), hovertemplate="%{y:.1f}%")
+f1.add_scatter(x=ba.d, y=ba.headline_all_pct, name="All businesses incl. micro (BICS, to 2025)",
+               line=dict(color="#c3ccd4", width=1.6), mode="lines", hovertemplate="%{y:.0f}%")
 b2 = bics.dropna(subset=["headline_250plus_pct"])
-f1.add_scatter(x=b2.d, y=b2.headline_250plus_pct, name="Large firms (250+)", mode="lines+markers", line=dict(color=ORANGE, width=2, dash="dot"), hovertemplate="%{y:.0f}%")
+f1.add_scatter(x=b2.d, y=b2.headline_250plus_pct, name="Large firms 250+ (BICS)",
+               mode="lines+markers", line=dict(color=ORANGE, width=2, dash="dot"), hovertemplate="%{y:.0f}%")
+io_ = ind.dropna(subset=["ofcom_adults_used_ai_pct"])
+f1.add_scatter(x=io_.d, y=io_.ofcom_adults_used_ai_pct, name="Adults who have used AI (Ofcom)",
+               line=dict(color=ACCENT, width=2.8), mode="lines+markers", hovertemplate="%{y:.0f}%")
+chatgpt_line(f1)
 style(f1, pct=True)
 
+# f2: Public sentiment — regular tracking of whether adults expect AI to benefit them
 f2 = go.Figure()
-io_ = ind.dropna(subset=["ofcom_adults_used_ai_pct"])
-f2.add_scatter(x=io_.d, y=io_.ofcom_adults_used_ai_pct, name="Adults using AI (Ofcom)", mode="lines+markers", line=dict(color=BLUE, width=2.8), hovertemplate="%{y:.0f}%")
-f2.add_scatter(x=opn.d, y=opn.agree_ai_benefits_me_pct, name="“AI will benefit me” (ONS OPN)", mode="lines+markers", line=dict(color=ORANGE, width=2.4), hovertemplate="%{y:.0f}%")
-style(f2, pct=True)
+f2.add_scatter(x=opn.d, y=opn.agree_ai_benefits_me_pct, name="“AI will benefit me” (ONS OPN)",
+               mode="lines+markers", line=dict(color=ORANGE, width=2.6), hovertemplate="%{y:.0f}%<extra></extra>")
+f2.add_hline(y=50, line=dict(color="#c4cad4", width=1, dash="dash"))
+chatgpt_line(f2)
+style(f2, pct=True, legend=False)
+f2.update_yaxes(title_text="Agree AI will benefit them (%)", title_font=dict(size=11), range=[25, 55])
 
-secs = [c for c in sec.columns if c != "date"]; last = sec.iloc[-1]; first = sec.iloc[0]
-order = sorted(secs, key=lambda s: last[s])
+# f3: Usage intensity across domains — observed monthly ChatGPT messages by topic in the UK
+# Tracks the structural shift from pure text/coding towards multimedia, practical guidance & search
 f3 = go.Figure()
-f3.add_bar(y=order, x=[last[s] for s in order], orientation="h", name="Dec 2025", marker_color=BLUE, hovertemplate="%{y}<br>Dec 2025: %{x:.0f}%<extra></extra>")
-f3.add_bar(y=order, x=[first[s] for s in order], orientation="h", name="Sep 2023", marker_color="#c3ccd4", hovertemplate="%{y}<br>Sep 2023: %{x:.0f}%<extra></extra>")
-f3.update_layout(barmode="overlay"); style(f3, h=360, pct=True, unified=False)
-f3.update_xaxes(ticksuffix="%")
+topics_info = [
+    ("topic_multimedia", "Multimedia", "#00847E"),
+    ("topic_self_expression", "Self-expression", "#A2559C"),
+    ("topic_practical_guidance", "Practical guidance", BLUE),
+    ("topic_seeking_information", "Information search", "#2b825b"),
+    ("topic_writing", "Writing & text", ORANGE),
+    ("topic_technical_help", "Coding & technical", "#B13507"),
+]
+has_topics = False
+if oai is not None:
+    for col, name, colr in topics_info:
+        if col in oai.columns:
+            s = oai.dropna(subset=[col])
+            if len(s):
+                has_topics = True
+                f3.add_scatter(x=s.date, y=s[col] * 100, name=name,
+                               line=dict(color=colr, width=2.5), mode="lines",
+                               hovertemplate=name + ": %{y:.1f}%<extra></extra>")
+chatgpt_line(f3)
+style(f3, h=340, pct=True)
+f3.update_yaxes(title_text="Share of UK messages (%)", title_font=dict(size=11))
 
-f4 = go.Figure()
-cols = [ORANGE if c == "United Kingdom" else "#bcccd6" for c in xc.country]
-f4.add_bar(x=xc.country, y=xc.any_ai_pct, marker_color=cols, hovertemplate="%{x}<br>any AI: %{y:.0f}%<extra></extra>", showlegend=False)
-style(f4, h=300, pct=True, unified=False, legend=False)
-
-# f5: UK survey comparison — the adoption number moves with the question, sample and weighting
-survs = surv.sort_values("firm_pct")
-f5 = go.Figure()
-scols = [BLUE if s == "ONS BICS" else ORANGE if "Decision Maker" in s else "#bcccd6" for s in survs.survey]
-f5.add_bar(y=survs.survey, x=survs.firm_pct, orientation="h", marker_color=scols,
-           customdata=survs.basis, hovertemplate="%{y}<br>%{x:.0f}%<br>%{customdata}<extra></extra>", showlegend=False)
-style(f5, h=360, pct=True, unified=False, legend=False); f5.update_xaxes(ticksuffix="%", range=[0, 100])
-
-# f6: Stripe AI Index — enterprise spend/revenue (what firms pay for), with a UK cut
-st = stripe[stripe.metric.str.contains("growth")].copy()
-f6 = go.Figure()
-f6.add_bar(x=st.display, y=st.value, marker_color=[BLUE, BLUE, "#bcccd6"], text=st.display, textposition="outside",
-           customdata=st.metric, hovertemplate="%{customdata}<br>%{y:.0f}%<extra></extra>", showlegend=False)
-style(f6, h=320, unified=False, legend=False)
-f6.update_yaxes(title_text="52-week revenue growth (%)", title_font=dict(size=11))
-f6.add_annotation(x=0.5, y=0.96, xref="paper", yref="paper", showarrow=False,
-                  text="UK AI-app revenue ≈ 1/15 of US in aggregate", font=dict(size=11, color=MUTED))
-
-# f7: OpenAI Signals — UK ChatGPT usage over time (observed, not stated)
-f7 = None
-if oai is not None and oai.work_related_share.notna().any():
-    o = oai.dropna(subset=["work_related_share"])
-    f7 = go.Figure()
-    f7.add_scatter(x=o.date, y=o.work_related_share * 100, name="Work-related share of UK messages",
-                   line=dict(color=BLUE, width=2.8), hovertemplate="%{y:.0f}%<extra></extra>")
-    chatgpt_line(f7)
-    style(f7, h=320)
-    f7.update_yaxes(title_text="Share of UK ChatGPT messages that are work (%)", title_font=dict(size=11))
-
-adoption_charts = (chart(f1, "Firm AI adoption") + chart(f2, "Individuals: use &amp; sentiment")
-                   + chart(f3, "Adoption by sector (hover for each value)") + chart(f4, "UK firms vs peers")
-                   + chart(f5, "UK firm adoption depends on who you ask",
-                           "Same country — the headline is stable across the official surveys once you compare like with like, "
-                           "but a broader question (BoE panel) reads far higher than a narrow one (BICS).")
-                   + (chart(f7, "Observed usage: what UK workers actually do in ChatGPT",
-                            "The monthly work-related share of UK ChatGPT messages, from OpenAI's public release (1m "
-                            "messages/month, July 2024 to September 2026). As the user base broadened, usage shifted from "
-                            "work toward personal — the work share fell from 62% to 31%.") if f7 is not None else "")
-                   + chart(f6, "Enterprise AI spend &amp; revenue (Stripe AI Index)",
-                           "Transaction-based: AI-native firms grew 103% YoY vs 33% for non-AI software. The UK slice is small — UK AI-app revenue is roughly a fifteenth of the US."))
+adoption_charts = (
+    chart(f1, "Diffusion: share of UK businesses and population using AI",
+          "Adoption tracked across both firms and people on a unified timeline. Business use (ONS BICS, 10+ employees) rose from 12% in late 2023 to 37% by late 2026; adult use (Ofcom) climbed to 54%.")
+    + chart(f2, "Public sentiment: do Britons expect AI to benefit them?",
+            "ONS Opinions and Lifestyle Survey (OPN) monthly tracking. Sentiment has been cautious throughout — fluctuating around 36–43%, with a softening in 2026 even as individual adoption surged past 50%.")
+    + (chart(f3, "Usage intensity across domains: what UK users actually do in AI (OpenAI)",
+             "Observed monthly topic composition of UK ChatGPT interactions (OpenAI Signals v3.0, ~1m messages/month). Early adoption was dominated by writing (43%) and coding (13%); usage has rapidly broadened into practical guidance (29%), search (23%), multimedia (7%), and creative expression (10%).")
+       if has_topics else "")
+)
 
 # ============================================================ TAKEOFF
 sc = pd.read_csv(D("takeoff", "scorecard.csv"))
@@ -192,7 +183,7 @@ score_legend = "<div class='legend'>" + "".join(
 periods = sorted(hist.period_date.unique())
 plab = {p: hist[hist.period_date == p].period.iloc[0] for p in periods}
 cur = sc.set_index("key"); okeys = list(sd.key)[::-1]
-# preload each indicator's own series so each cell hover shows THAT year's actual value (not the latest)
+# preload each indicator's own series so each cell hover shows THAT period's actual value (not the latest)
 series = {k: pd.read_csv(D("takeoff", f"{k}.csv")).assign(date=lambda x: pd.to_datetime(x.date)).sort_values("date") for k in okeys}
 Z, HOV, ylab = [], [], []
 for k in okeys:
@@ -201,20 +192,21 @@ for k in okeys:
         cell = hist[(hist.key == k) & (hist.period_date == p)]
         sco = cell.score.iloc[0] if len(cell) else cur.loc[k, "score"]
         sub = s[s.date <= pd.Timestamp(p)]                                   # value as of that period (asof)
-        fresh = len(sub) and (pd.Timestamp(p) - sub.date.iloc[-1]).days <= 400
+        fresh = len(sub) and (pd.Timestamp(p) - sub.date.iloc[-1]).days <= 730
         val = f"value <b>{sub.value.iloc[-1]:.2f}</b>" if fresh else "value n/a"
         row.append(LVLN[sco]); hv.append(f"{val} &middot; {LABEL[sco]} evidence")   # flat per-cell string
     Z.append(row); HOV.append(hv)
 cs = [[0, SCORE["contradictory"]], [.25, SCORE["contradictory"]], [.25, SCORE["neutral"]], [.5, SCORE["neutral"]],
       [.5, SCORE["mild"]], [.75, SCORE["mild"]], [.75, SCORE["strong"]], [1, SCORE["strong"]]]
-fh = go.Figure(go.Heatmap(z=Z, x=[plab[p] for p in periods], y=ylab, customdata=HOV, colorscale=cs,
-                          zmin=0.5, zmax=4.5, showscale=False, xgap=3, ygap=3,
+x_labels = [plab[p].replace("20", "'") for p in periods]
+fh = go.Figure(go.Heatmap(z=Z, x=x_labels, y=ylab, customdata=HOV, colorscale=cs,
+                          zmin=0.5, zmax=4.5, showscale=False, xgap=2, ygap=2,
                           hovertemplate="<b>%{y}</b><br>%{x}: %{customdata}<extra></extra>"))
-fh.update_layout(font=dict(family=FONT, size=11.5, color=INK), height=36 * len(okeys) + 60,
-                 margin=dict(l=10, r=14, t=12, b=8), plot_bgcolor=PAPER, paper_bgcolor=SURFACE,
+fh.update_layout(font=dict(family=FONT, size=11, color=INK), height=32 * len(okeys) + 70,
+                 margin=dict(l=10, r=14, t=28, b=8), plot_bgcolor=PAPER, paper_bgcolor=SURFACE,
                  hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK), align="left"),
-                 xaxis=dict(side="top", tickfont=dict(size=11), showgrid=False),
-                 yaxis=dict(tickfont=dict(size=11.5), showgrid=False, autorange="reversed"))
+                 xaxis=dict(side="top", tickfont=dict(size=9.5), showgrid=False),
+                 yaxis=dict(tickfont=dict(size=11), showgrid=False, autorange="reversed"))
 
 # per-indicator small multiples (uniform teal line; per-point hover shows that quarter's value)
 keys = list(sd.key); ncol = 3; nrow = -(-len(keys) // ncol)
@@ -651,8 +643,8 @@ home_cards = "".join([
      f"<div class='stat'>{adults_now:.0f}%</div><div class='statl'>of UK adults have used an AI tool, up from {ind.ofcom_adults_used_ai_pct.dropna().iloc[0]:.0f}% in 2023</div>"
      f"<div class='go'>View the adoption track &rarr;</div></a>"),
     (f"<a class='home-card' href='transformation.html'><div class='hn'>02</div><h3>Transformation</h3>"
-     f"<p>Whether AI is yet visible in the wider economy as fast, capital-led growth, across nine macro indicators.</p>"
-     f"<div class='stat'>{n_strong}&thinsp;/&thinsp;9</div><div class='statl'>indicators show strong evidence of takeoff; the rest are mild or neutral</div>"
+     f"<p>Whether AI is yet visible in the wider economy as fast, capital-led growth, across twelve macro indicators.</p>"
+     f"<div class='stat'>{n_strong}&thinsp;/&thinsp;{len(sc)}</div><div class='statl'>indicators show strong evidence of takeoff; the rest are mild or neutral</div>"
      f"<div class='go'>View the transformation track &rarr;</div></a>"),
     (f"<a class='home-card' href='canaries.html'><div class='hn'>03</div><h3>Labour market</h3>"
      f"<p>Whether AI is changing who gets hired, starting with young workers in the most exposed jobs. After Stanford's &lsquo;canaries&rsquo; study.</p>"
@@ -682,19 +674,14 @@ adoption_method = (
     "canonical basis. A faint line shows the older all-business cut (including firms under 10 staff), which ONS stopped "
     "featuring after 2025; a third line, published by DSIT on a consistent definition, ran to Dec 2025.</p>"
     "<p><b>People.</b> Ofcom's Online Nation and Adults' Media Use surveys, for whether adults have used a generative-AI "
-    "tool. Sentiment comes from the ONS Opinions and Lifestyle Survey, which asks whether people think AI will benefit them.</p>"
-    "<p><b>Other surveys and countries.</b> The comparison chart puts the ONS headline beside the two other UK sources "
-    "with a large, regularly-updated, weighted sample: the Bank of England's Decision Maker Panel (a monthly CFO/CEO "
-    "panel) and the ONS Opinions and Lifestyle Survey (individuals). Smaller, unweighted PR surveys were dropped to keep "
-    "the signal clean. Cross-country firm adoption is from Yotzov and co-authors (2026).</p>"
-    "<p><b>Observed usage.</b> OpenAI's public Signals release gives the monthly share of UK ChatGPT messages that are "
-    "work-related, over a sample of roughly one million messages a month from July 2024 — observed behaviour, not stated "
-    "adoption. The work share fell from 62% to 31% as the user base broadened from early adopters toward general use.</p>"
-    "<p><b>Spend.</b> The Stripe AI Index tracks weekly payments to AI-native businesses, with a UK cut, as a transaction "
-    "counterpoint to survey adoption.</p>"
+    "tool. Sentiment comes from the regular ONS Opinions and Lifestyle Survey (OPN), which tracks monthly whether people think AI will benefit them.</p>"
+    "<p><b>Observed usage intensity across domains.</b> OpenAI's public Signals release provides monthly topic breakdowns "
+    "of UK ChatGPT interactions over a sample of approximately one million messages per month. Rather than asking users "
+    "whether they adopt AI, this measures observed behaviour: the transition from initial niche use cases (writing assistance "
+    "and coding) to everyday information seeking, practical guidance, self-expression, and multimedia.</p>"
     "<h4>How to read it</h4>"
-    "<p>The firm measures use different definitions and different base populations, so compare each line with its own "
-    "past rather than reading across the lines. Survey questions also vary, which is why the levels differ.</p></div>")
+    "<p>Compare each diffusion line with its own historical baseline. The regular sentiment series shows whether public "
+    "optimism is keeping pace with adoption, while observed usage reveals the shifting functional mix of real-world AI use.</p></div>")
 adoption_body = (
     "<div class='pagehead'><p class='eyebrow'>01 &middot; Adoption</p><h1>Who is using AI</h1>"
     "<p class='lede'>AI use is climbing on every measure. Among UK businesses with 10 or more employees, adoption has gone "
@@ -734,15 +721,79 @@ strong_lede = (
        if n_strong == 2 else
        "on the input side: imported cloud and compute, and business investment in software and R&amp;D.")
 ) if n_strong else "No indicator yet shows strong evidence of takeoff."
+INDICATOR_EXPLAINERS = {
+    "output_growth": (
+        "Headline real GDP growth (quarter-on-quarter, annualized or year-on-year).",
+        "An AI singularity or takeoff requires an acceleration in aggregate output above its historic trend (Nordhaus 2021)."
+    ),
+    "labour_productivity_growth": (
+        "Output per hour worked across the whole economy.",
+        "The primary channel through which general-purpose technologies raise living standards; breaks out before wages adjust."
+    ),
+    "computer_services_imports": (
+        "Computer and information services imports as a share of total UK imports.",
+        "The UK buys frontier AI as imported cloud compute and API calls (AWS, Azure, OpenAI, Anthropic) rather than building mega-clusters domestically."
+    ),
+    "capital_share": (
+        "Gross operating surplus as a percentage of gross value added (100 minus labour's share of income).",
+        "If automated software and capital substitute for labour at scale, capital's share of national income expands."
+    ),
+    "tfp_growth": (
+        "Total factor productivity (Solow residual) measuring output growth unexplained by capital and labour inputs.",
+        "Tests whether technological efficiency and organization are improving faster than measured physical accumulation."
+    ),
+    "real_yield": (
+        "Real yield on 10-year UK index-linked government gilts.",
+        "Anticipation of high future capital returns drives up the real equilibrium interest rate ($r^*$) as investment demand surges."
+    ),
+    "ipp_investment_share": (
+        "Investment in intellectual property products (software and R&D) as a share of gross fixed capital formation.",
+        "Directly measures business capital expenditure flowing into algorithmic tools, codebases, and intangible assets."
+    ),
+    "infocomm_investment_share": (
+        "Capital investment in the Information & Communication sector as a share of total business investment.",
+        "The domestic physical tripwire: captures investment in UK telecommunications, data hosting, and specialized software facilities."
+    ),
+    "ip_equipment_share": (
+        "Information-processing computer hardware and telecommunications equipment as a share of net fixed assets.",
+        "Tracks domestic physical computing infrastructure. (Structurally low in the UK because compute is largely imported as services)."
+    ),
+    "software_share_intangibles": (
+        "Software's share of the combined software and R&D intangible capital stock.",
+        "Identifies whether intangible knowledge accumulation is tilting disproportionately toward automated software assets."
+    ),
+    "electricity_consumption_growth": (
+        "Year-on-year growth in national electricity consumption (DESNZ Energy Trends).",
+        "Frontier AI datacentres consume gigawatts of electrical load; a major domestic cluster would bend the national power demand curve."
+    ),
+    "primary_energy_growth": (
+        "Year-on-year growth in total inland primary energy consumption.",
+        "Tests whether AI computation is large enough to alter total aggregate primary thermodynamic throughput."
+    ),
+}
+
+trans_cards = []
+for _, r in sd.iterrows():
+    k = r.key
+    what, why = INDICATOR_EXPLAINERS.get(k, ("Macroeconomic series.", "Monitors AI economic takeoff."))
+    trans_cards.append(
+        f"<div class='gcard'><p class='gl'>{r.indicator}</p>"
+        f"<p><b>What it is:</b> {what}</p>"
+        f"<p style='margin-top:6px;'><b>Why useful:</b> {why}</p></div>"
+    )
+trans_guide = "<div class='guide'>" + "".join(trans_cards) + "</div>"
+
 trans_body = (
     "<div class='pagehead'><p class='eyebrow'>02 &middot; Transformation</p><h1>Is AI driving explosive growth yet</h1>"
     f"<p class='verdict'>Verdict: {verdict}.</p>"
     f"<p class='lede'>No clear sign of takeoff, which matches what Stanford finds for the US. {strong_lede} "
     "Core output and productivity look ordinary.</p></div>"
     f"{score_legend}"
-    "<p class='sub'>The grid reads left to right by year, from 2022 onward. Hover any cell for that year's value and "
+    "<p class='sub'>The grid reads left to right by quarter, from 2022 Q1 onward. Hover any cell for that quarter's value and "
     "its evidence level; the charts below show each indicator against its pre-AI average.</p>"
     f"<div class='grid1'>{takeoff_charts}</div>"
+    "<h3 style='margin:32px 0 14px;font-family:\"Bricolage Grotesque\",system-ui,sans-serif;font-size:18px;'>Indicator Guide: What Each Measures and Why Useful</h3>"
+    f"{trans_guide}"
     f"{trans_method}")
 page("transformation.html", "Transformation · UK AI Economic Indicators", "Transformation", trans_body)
 

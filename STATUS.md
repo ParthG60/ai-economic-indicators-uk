@@ -1,4 +1,19 @@
 # STATUS
+## 2026-11-28 — Adoption stream streamlined & transformation quarterly breakdown
+Full refresh 11/11 steps ok. Audit table in `data/refresh_status.csv`.
+- **Adoption track refocused**:
+  * Removed static/cluttered charts: BoE vs BICS level bar chart, sector breakdown overlay, international comparison, and Stripe revenue bars.
+  * Unified diffusion chart: ONS BICS business adoption (10+ employees: 12% to 37%) and Ofcom adult use (31% to 54%) on a single timeline with large-firm (250+) and micro-firm cuts.
+  * Dedicated sentiment tracker: ONS OPN "AI will benefit me" series with 50% neutral reference line.
+  * Observed domain usage intensity over time: OpenAI Signals UK monthly topic composition across 6 core domains (practical guidance, search, writing, technical help, multimedia, self-expression).
+- **Transformation tracker quarterly breakdown**:
+  * Evidence heatmap broken into 19 individual calendar quarters (`2022 Q1` to `2026 Q3`).
+  * Added concise Indicator Guide with "What it is" and "Why useful" for all 12 macro series.
+  * Synchronized landing page counters and copy to 12 indicators (2/12 strong takeoff signals).
+
+## 2026-11-28 — Automated monthly refresh
+Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
+
 ## 2026-11-27 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (8/9 steps ok). Audit table in `data/refresh_status.csv`.
 
