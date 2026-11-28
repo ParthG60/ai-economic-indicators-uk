@@ -78,10 +78,10 @@ def card(label, value, sub="", accent=ACCENT):
             f"<div class='clab'>{label}</div><div class='csub'>{sub}</div></div>")
 
 def chart(fig, title="", sub=""):
-    # title + optional one-line caption sit OUTSIDE the clipped plot wrapper (never cut on resize/zoom)
+    # title sits above the plot; the longer description sits BELOW it (never cut on resize/zoom)
     head = f"<div class='chart-t'>{title}</div>" if title else ""
-    subh = f"<div class='chart-sub'>{sub}</div>" if sub else ""
-    return f"<div class='chart'>{head}{subh}<div class='chart-plot'>{div(fig)}</div></div>"
+    desc = f"<div class='chart-desc'>{sub}</div>" if sub else ""
+    return f"<div class='chart'>{head}<div class='chart-plot'>{div(fig)}</div>{desc}</div>"
 
 # ============================================================ ADOPTION
 bics = pd.read_csv(D("adoption", "bics_firm_adoption.csv")); bics["d"] = pd.to_datetime(bics.date + "-01")
@@ -579,6 +579,8 @@ STYLE = f"""<style>
  .chart-t i{{color:#46586a;font-style:italic}}
  .chart-sub{{font-size:11.5px;font-weight:400;color:#5c6b78;padding:0 6px 5px;line-height:1.45;overflow-wrap:break-word}}
  .chart-sub b{{color:var(--ink);font-weight:600}}
+ .chart-desc{{font-size:11.5px;font-weight:400;color:#5c6b78;padding:9px 6px 6px;line-height:1.5;overflow-wrap:break-word;border-top:1px solid var(--rule);margin:2px 0 3px}}
+ .chart-desc b{{color:var(--ink);font-weight:600}}
  /* reading guide (compact orientation tiles) */
  .guide{{display:grid;grid-template-columns:repeat(auto-fit,minmax(216px,1fr));gap:13px;margin:8px 0 26px}}
  .gcard{{background:var(--surface);border:1px solid var(--rule);border-radius:11px;padding:15px 17px;box-shadow:0 1px 2px rgba(11,31,51,.04)}}
