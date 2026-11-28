@@ -40,9 +40,50 @@ def capital_stock_shares():
             "software_share":   ratio(["N1173N"], ["N1173N", "N1171N"]),      # software / (software+R&D)
             "intangible_share": ratio(["N1173N", "N1171N"], ["N11N"])}        # (software+R&D) / total
 
+# ---- ONS Business investment by asset (quarterly): ICT-equipment share of business investment ----
+# Live quarterly twin of the annual capital-stock hardware ratio. ICT equipment ("the single capital
+# good most at risk") as a share of total business investment. Chained volume measure, SA, £m.
+# Releases quarterly (Business investment bulletin), so it advances ~every 3 months, unlike the
+# Blue-Book-cycle capital-stock dataset which is frozen at 2024.
+BIA_URL = ("https://www.ons.gov.uk/file?uri=/economy/grossdomesticproductgdp/datasets/"
+           "businessinvestmentbyasset/current/businessinvestmentbyasset.xlsx")
+
+def ict_investment_share(since_year=1997, cvm=True):
+    """ICT-equipment investment as a share of total business investment, quarterly (%). Returns
+    tidy [date, value]. Denominator = total business investment (NPEL/NPEK); numerator = 'ICT
+    equipment and other machinery and equipment' (EDOP CVM-SA / EDWH CP-SA)."""
+    raw = fetch_bytes(BIA_URL, "business_investment_by_asset.xlsx")
+    wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    sn = "CVM_SA_(Quarterly)" if cvm else "CP_SA_(Quarterly)"
+    ws = wb[sn]; rows = list(ws.iter_rows(values_only=True))
+    # header rows: row idx 2 = labels, row idx 3 = series identifiers
+    labels, ids = rows[2], rows[3]
+    def col_for(ident):
+        for j, c in enumerate(ids):
+            if c is not None and str(c).strip() == ident:
+                return j
+        return None
+    j_tot, j_ict = col_for("NPEL") if cvm else col_for("NPEK"), col_for("EDOP") if cvm else col_for("EDWH")
+    if j_tot is None or j_ict is None:
+        raise RuntimeError(f"ICT/total business-investment columns not found in {sn}")
+    recs = []
+    for r in rows[4:]:
+        if not r or r[0] is None: break          # end of the first levels table
+        m = re.match(r"\s*(\d{4})\s*Q([1-4])", str(r[0]))
+        if not m: break                          # next table header / blank
+        y, q = int(m.group(1)), int(m.group(2))
+        try:
+            tot, ict = float(r[j_tot]), float(r[j_ict])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if tot:
+            recs.append((pd.Timestamp(f"{y}-{(q-1)*3+1:02d}-01"), ict / tot * 100))
+    df = pd.DataFrame(recs, columns=["date", "value"]).sort_values("date").reset_index(drop=True)
+    return df[df.date.dt.year >= since_year].reset_index(drop=True)
+
+
 # ---- BoE index-linked (real) gilt yield curve: 10-year spot, quarter-end ----
 BOE_REAL_ZIP = "https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/glcrealddata.zip"
-
 def boe_real_yield_10y(since_year=1985):
     raw = fetch_bytes(BOE_REAL_ZIP, "boe_real.zip", max_age=86400)
     z = zipfile.ZipFile(io.BytesIO(raw))

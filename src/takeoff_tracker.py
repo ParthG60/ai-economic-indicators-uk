@@ -210,30 +210,28 @@ if ic_inv is not None and tot_businv is not None:
 # (retired) Software + R&D share of fixed assets — the STOCK twin of the IPP investment FLOW (#9);
 # fundamentally correlated (stock = accumulated flow), so we keep only the more responsive flow.
 
-# 10b. Information-processing equipment share (Stanford's "single capital good at risk"). Computer
-#      hardware net stock as a share of total fixed assets (ONS Capital Stocks by asset, N11321N /
-#      N11N). Unlike #9 (an IPP *flow*), this is the physical-hardware *stock* the UK holds — the
-#      direct analogue of Stanford's IP-equipment panel. Annual, current prices. Low-signal alone
-#      (the UK holds little of the silicon it uses), but included for completeness of the Stanford
-#      set; the interesting UK story is the *import* of the compute (see computer-services imports).
-cs_live = live(sources.capital_stock_shares)
-if cs_live is not None and "ip_equipment" in cs_live:
-    ip = clip(cs_live["ip_equipment"])
-    addind("ip_equipment_share", "Information-processing equipment share of fixed assets", "%", ip,
-           f"{ip.value.iloc[-1]:.1f}% of fixed assets",
-           "Computer hardware as a slice of the UK capital stock (net, current prices). Structurally low and flat near "
-           "historic lows — the UK buys its compute as imported services, not domestic hardware, so a weak reading here "
-           "is expected and not evidence against AI adoption.", share=True, higher=False, live_flag=True)
+# 10b. ICT-equipment investment as a share of business investment (quarterly LIVE) — the timely
+#      twin of Stanford's "single capital good at risk". Replaces the old annual capital-STOCK
+#      hardware ratio, which was frozen on the ONS Blue Book cycle (stuck at 2024, next release
+#      "to be announced") and carried little signal. This is the FLOW: how much of each quarter's
+#      business investment is ICT equipment. ICT equipment = EDOP (CVM SA) / NPEL (total).
+ict_share_live = live(sources.ict_investment_share)
+if ict_share_live is not None and len(ict_share_live):
+    sh = clip(ict_share_live)
+    sh["value"] = sh["value"].rolling(4, min_periods=2).mean()
+    sh = sh.dropna().reset_index(drop=True)
+    addind("ict_investment_share", "ICT-equipment investment (% of business investment, 4q avg)", "%", sh,
+           f"{sh.value.iloc[-1]:.1f}% of business investment",
+           "The share of UK business investment going into information & communications technology "
+           "hardware — Stanford's 'single capital good at risk'. Live quarterly, unlike the annual "
+           "capital-stock ratios. Flat-to-soft: no domestic hardware build-out yet, consistent with "
+           "the UK buying its compute as imported services.", share=True)
 
-# 10c. Software as a share of software + R&D (the composition of the UK's intangible capital). Annual
-#      net stock (ONS Capital Stocks by asset: N1173N / (N1173N + N1171N)). Stanford's composition
-#      panel — has the UK's knowledge capital tilted from R&D toward software?
-if cs_live is not None and "software_share" in cs_live:
-    sw = clip(cs_live["software_share"])
-    addind("software_share_intangibles", "Software share of software + R&D capital", "%", sw,
-           f"{sw.value.iloc[-1]:.1f}% of intangible knowledge capital",
-           "Software's share of the UK's software-plus-R&D capital stock — has knowledge capital tilted "
-           "toward software as AI diffuses?", share=True, live_flag=True)
+# (retired) Information-processing equipment NET-STOCK share — the annual stock twin of the ICT
+# investment flow above; frozen on the Blue Book cycle at 2024 and redundant with the live flow.
+
+# 10c. (retired) Software share of software + R&D capital — annual stock ratio; its live flow twin
+#      (IPP investment share, #9) already captures the same composition signal on a quarterly basis.
 
 # 11. Electricity consumption growth (DESNZ ET 5.1, supplied incl. net imports), YoY. Late-stage
 #     AI signal: datacentres are still ~2-3% of UK power, swamped by EVs/heat-pumps/weather, so
@@ -259,11 +257,16 @@ if pe is not None:
 
 # ---------------------------------------------------------------- write CSVs + per-indicator charts
 rows = []
+_freshest = max(v["df"].date.iloc[-1] for v in S.values())
 for k, v in S.items():
     v["df"].to_csv(os.path.join(DATA, f"{k}.csv"), index=False)
+    # staleness: how far this series lags the freshest one in the tracker (>1yr = structurally slow)
+    lag_days = int((_freshest - v["df"].date.iloc[-1]).days)
+    stale = lag_days > 400
     rows.append({"indicator": v["label"], "key": k, "score": v["score"], "z": v["z"], "live": v["live"],
                  "latest_date": v["df"].date.iloc[-1].date(),
-                 "latest_value": round(v["df"].value.iloc[-1], 2), "unit": v["unit"], "rationale": v["rationale"]})
+                 "latest_value": round(v["df"].value.iloc[-1], 2), "unit": v["unit"],
+                 "lag_days": lag_days, "stale": stale, "rationale": v["rationale"]})
     fig, ax = plt.subplots(figsize=(5.2, 3))
     is_growth = "YoY" in v["unit"]
     ax.plot(v["df"].date, v["df"].value, "o-", color=SCORE_COLOR[v["score"]], lw=2, ms=3)

@@ -2,6 +2,25 @@
 ## 2026-11-28 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
 
+## 2026-11-28 — Transformation: live ICT indicator swap, staleness flags, cleaner explainers
+Full refresh 11/11 steps ok. Audit table in `data/refresh_status.csv`.
+- **Replaced two frozen annual capital-stock indicators with a live quarterly flow**:
+  * Retired `ip_equipment_share` and `software_share_intangibles` — both were annual ONS *capital-stock*
+    ratios frozen at 2024 on the Blue Book cycle (dataset "Next release: To be announced"), carrying weak
+    AI signal and each already having a live quarterly flow twin in the tracker.
+  * Added `ict_investment_share` (**ICT-equipment investment as a share of business investment, 4q avg**) —
+    new parser `src/sources.py::ict_investment_share()` reads the ONS *Business investment by asset* dataset
+    (quarterly, next release 22 Dec 2026), ICT equipment (`EDOP`) / total business investment (`NPEL`).
+    Live to **2026 Q2**; 118 quarters from 1997. The sheet stacks multiple tables, so the parser breaks at
+    the end of the first levels table.
+  * Tracker now **11 indicators**; index copy/count made dynamic (`len(sc)`).
+- **Staleness transparency**: scorecard now carries `lag_days` + `stale` (>400-day lag); the indicator guide
+  badges annual-source series ("Annual source · data to YYYY"). Three remain annual but update yearly
+  (computer-services imports, electricity, primary energy) — verified not broken, just slow cadence.
+- **Indicator guide explainers clarified**: each now states whether it is a *flow* or *stock* and *by asset*
+  or *by industry*, so the two Info&Comms/hardware measures and the two software/R&D measures are
+  distinguishable at a glance. Removed a stray LaTeX `$r^*$` from the real-yield card.
+
 ## 2026-11-28 — Adoption stream streamlined & transformation quarterly breakdown
 Full refresh 11/11 steps ok. Audit table in `data/refresh_status.csv`.
 - **Adoption track refocused**:

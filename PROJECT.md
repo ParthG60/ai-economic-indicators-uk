@@ -17,14 +17,14 @@ Three components, from Research Note #1 (June 2026):
    payroll microdata + Eloundou et al. (2024) exposure scores + Anthropic Economic Index
    automation/augmentation ratios.
 
-2. **Transformation Tracker — macro.** 12 aggregate indicators of "AI takeoff" (explosive
-   capital-driven growth): output/TFP/labour-productivity growth, capital share, IP-equipment
-   & two software shares, real rates, energy & electricity generation, network-adjusted
-   capital share. Flows shown as YoY growth, shares logit-transformed; each scored by how far
+2. **Transformation Tracker — macro.** 11 aggregate indicators of "AI takeoff" (explosive
+   capital-driven growth): output/TFP/labour-productivity growth, capital share, ICT-equipment
+   investment, IPP/Info&Comms investment shares, real rates, energy & electricity generation.
+   Flows shown as YoY growth, shares logit-transformed; each scored by how far
    today's value sits above its 1997–2019 trend (residual SDs → neutral/mild/strong/contra).
    Rationale traces to Nordhaus (2021) "Are We Approaching an Economic Singularity?".
 
-   **UK-tuned indicator set (ours, 12 live).** The US and UK sit on opposite sides of the AI supply
+   **UK-tuned indicator set (ours, 11 live).** The US and UK sit on opposite sides of the AI supply
    chain (US = producer, UK = adopter), so we diverge from a blind 12-clone:
    - DROP the NESO datacentre-demand projection (a forecast, not observed) → ADD electricity
      **generation** growth (DESNZ ET 5.1), the observed analogue. UK generation is flat/falling,
@@ -32,13 +32,16 @@ Three components, from Research Note #1 (June 2026):
    - ADD **ICT-services imports** growth (ONS BoP `FJDL`): the UK's AI capital deepening arrives
      as imported cloud/compute, not domestic capital stock. (Computer-services imports doubled
      2019→2024, £5.3bn→£11.2bn — our clearest UK takeoff signal.)
-   - ADD the three Stanford capital-composition panels where the UK analogue exists: **information-
-     processing equipment share** of fixed assets, **software share of software+R&D capital** (both
-     ONS Capital Stocks by asset), and **primary energy consumption** growth (DESNZ ET 1.2).
+   - The hardware/capital-composition panel uses **ICT-equipment investment as a share of business
+     investment** (ONS *Business investment by asset*, live quarterly, `EDOP`/`NPEL`) and **primary
+     energy consumption** growth (DESNZ ET 1.2). We retired the two annual ONS *capital-stock*
+     ratios (IP-equipment share, software share of software+R&D) — both frozen at 2024 on the Blue
+     Book cycle ("Next release: to be announced"), low-signal, and each already covered by a live
+     quarterly flow twin in the set.
    - OMIT Network-Adjusted Private Capital Share (Stanford #6/#7): needs IO tables + a domestic
      electronics supply chain the UK lacks — structurally weak signal.
    - FLAG the capital share as noisier than the US (North Sea oil, finance, housing) and the
-     domestic-capital shares (IP-equipment, software) as structurally muted (AI hardware imported).
+     domestic-capital shares as structurally muted (AI hardware imported).
 
 3. **Adoption Monitor — surveys.** Individual + firm AI adoption rates, frequency of use,
    by application and country.

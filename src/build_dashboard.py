@@ -643,7 +643,7 @@ home_cards = "".join([
      f"<div class='stat'>{adults_now:.0f}%</div><div class='statl'>of UK adults have used an AI tool, up from {ind.ofcom_adults_used_ai_pct.dropna().iloc[0]:.0f}% in 2023</div>"
      f"<div class='go'>View the adoption track &rarr;</div></a>"),
     (f"<a class='home-card' href='transformation.html'><div class='hn'>02</div><h3>Transformation</h3>"
-     f"<p>Whether AI is yet visible in the wider economy as fast, capital-led growth, across twelve macro indicators.</p>"
+     f"<p>Whether AI is yet visible in the wider economy as fast, capital-led growth, across {len(sc)} macro indicators.</p>"
      f"<div class='stat'>{n_strong}&thinsp;/&thinsp;{len(sc)}</div><div class='statl'>indicators show strong evidence of takeoff; the rest are mild or neutral</div>"
      f"<div class='go'>View the transformation track &rarr;</div></a>"),
     (f"<a class='home-card' href='canaries.html'><div class='hn'>03</div><h3>Labour market</h3>"
@@ -744,23 +744,39 @@ INDICATOR_EXPLAINERS = {
     ),
     "real_yield": (
         "Real yield on 10-year UK index-linked government gilts.",
-        "Anticipation of high future capital returns drives up the real equilibrium interest rate ($r^*$) as investment demand surges."
+        "Anticipation of high future capital returns lifts the real equilibrium interest rate and business investment demand."
     ),
     "ipp_investment_share": (
-        "Investment in intellectual property products (software and R&D) as a share of gross fixed capital formation.",
-        "Directly measures business capital expenditure flowing into algorithmic tools, codebases, and intangible assets."
+        "Investment in intellectual property products (software and R&amp;D) as a share of gross fixed capital formation. "
+        "<i>A flow of new spending.</i>",
+        "How much of each year's brand-new business investment is software and R&amp;D rather than buildings or machinery. "
+        "The most direct, fastest-moving read on whether firms are buying AI-era intangibles."
     ),
     "infocomm_investment_share": (
-        "Capital investment in the Information & Communication sector as a share of total business investment.",
-        "The domestic physical tripwire: captures investment in UK telecommunications, data hosting, and specialized software facilities."
+        "Capital investment by the <i>Information &amp; Communication sector</i> as a share of total business investment. "
+        "<i>A flow, by industry.</i>",
+        "How much new investment comes from the telecoms, hosting and software <i>industry itself</i> — the closest UK "
+        "proxy for a domestic AI-infrastructure build-out. Unlike the hardware measure below, it counts the money a "
+        "datacentre or cloud firm spends."
     ),
     "ip_equipment_share": (
-        "Information-processing computer hardware and telecommunications equipment as a share of net fixed assets.",
-        "Tracks domestic physical computing infrastructure. (Structurally low in the UK because compute is largely imported as services)."
+        "Computer hardware and telecoms equipment as a share of the UK's <i>net capital stock</i>. "
+        "<i>A level (a stock), by asset.</i>",
+        "The hardware already installed in the economy, valued after depreciation. Structurally low in the UK because "
+        "compute is largely imported as a service, not owned — so a weak reading is expected, not evidence against AI."
+    ),
+    "ict_investment_share": (
+        "ICT-equipment investment as a share of total business investment. "
+        "<i>A flow of new spending, by asset.</i>",
+        "The share of each quarter's business investment going into information &amp; communications technology "
+        "hardware — Stanford's 'single capital good most at risk'. Live quarterly, unlike the annual capital-stock "
+        "ratios. Flat-to-soft: no domestic hardware build-out yet, consistent with the UK buying compute as an import."
     ),
     "software_share_intangibles": (
-        "Software's share of the combined software and R&D intangible capital stock.",
-        "Identifies whether intangible knowledge accumulation is tilting disproportionately toward automated software assets."
+        "Software as a share of the combined software <i>plus</i> R&amp;D capital stock. "
+        "<i>A level (a stock), by asset.</i>",
+        "Of the UK's accumulated knowledge capital, how much is software versus scientific R&amp;D. A rising share shows "
+        "the intangible stock tilting toward software assets as AI diffuses."
     ),
     "electricity_consumption_growth": (
         "Year-on-year growth in national electricity consumption (DESNZ Energy Trends).",
@@ -776,10 +792,16 @@ trans_cards = []
 for _, r in sd.iterrows():
     k = r.key
     what, why = INDICATOR_EXPLAINERS.get(k, ("Macroeconomic series.", "Monitors AI economic takeoff."))
+    stale_badge = ""
+    if bool(r.get("stale", False)):
+        yr = pd.Timestamp(r.latest_date).year
+        stale_badge = (f"<p class='gl' style='color:#9a6a1a;margin-top:8px'>"
+                       f"&#9888; Annual source &middot; data to {yr}</p>")
     trans_cards.append(
         f"<div class='gcard'><p class='gl'>{r.indicator}</p>"
         f"<p><b>What it is:</b> {what}</p>"
-        f"<p style='margin-top:6px;'><b>Why useful:</b> {why}</p></div>"
+        f"<p style='margin-top:6px;'><b>Why useful:</b> {why}</p>"
+        f"{stale_badge}</div>"
     )
 trans_guide = "<div class='guide'>" + "".join(trans_cards) + "</div>"
 

@@ -4,7 +4,7 @@ A UK replication of the [Stanford Digital Economy Lab's AI Economic Indicators](
 built entirely from public UK data. It asks three questions and gives each its own track:
 
 1. **Adoption** — how far AI use has spread across UK firms and people, and whether the public expects to gain from it.
-2. **Transformation** — whether AI is yet visible in the wider economy as fast, capital-led growth, across nine macro indicators.
+2. **Transformation** — whether AI is yet visible in the wider economy as fast, capital-led growth, across 11 macro indicators.
 3. **Labour market** — whether AI is changing who gets hired, starting with young workers in the most exposed jobs. (After Stanford's "canaries" study.)
 
 **▶ Live dashboard: [parthgoyal.uk/ai-economic-indicators-uk](https://parthgoyal.uk/ai-economic-indicators-uk/)**

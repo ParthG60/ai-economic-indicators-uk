@@ -7,8 +7,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2022 Q1,2022-03-31,stron
 real_yield,10y real interest rate (index-linked gilt),2022 Q1,2022-03-31,contradictory
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2022 Q1,2022-03-31,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2022 Q1,2022-03-31,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2022 Q1,2022-03-31,mild
-software_share_intangibles,Software share of software + R&D capital,2022 Q1,2022-03-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2022 Q1,2022-03-31,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2022 Q1,2022-03-31,contradictory
 primary_energy_growth,Primary energy consumption growth (YoY),2022 Q1,2022-03-31,neutral
 output_growth,"Output growth (GDP, YoY)",2022 Q2,2022-06-30,strong
@@ -19,8 +18,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2022 Q2,2022-06-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2022 Q2,2022-06-30,contradictory
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2022 Q2,2022-06-30,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2022 Q2,2022-06-30,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2022 Q2,2022-06-30,mild
-software_share_intangibles,Software share of software + R&D capital,2022 Q2,2022-06-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2022 Q2,2022-06-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2022 Q2,2022-06-30,contradictory
 primary_energy_growth,Primary energy consumption growth (YoY),2022 Q2,2022-06-30,neutral
 output_growth,"Output growth (GDP, YoY)",2022 Q3,2022-09-30,strong
@@ -31,8 +29,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2022 Q3,2022-09-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2022 Q3,2022-09-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2022 Q3,2022-09-30,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2022 Q3,2022-09-30,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2022 Q3,2022-09-30,mild
-software_share_intangibles,Software share of software + R&D capital,2022 Q3,2022-09-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2022 Q3,2022-09-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2022 Q3,2022-09-30,contradictory
 primary_energy_growth,Primary energy consumption growth (YoY),2022 Q3,2022-09-30,neutral
 output_growth,"Output growth (GDP, YoY)",2022 Q4,2022-12-31,mild
@@ -43,8 +40,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2022 Q4,2022-12-31,neutr
 real_yield,10y real interest rate (index-linked gilt),2022 Q4,2022-12-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2022 Q4,2022-12-31,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2022 Q4,2022-12-31,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2022 Q4,2022-12-31,mild
-software_share_intangibles,Software share of software + R&D capital,2022 Q4,2022-12-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2022 Q4,2022-12-31,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2022 Q4,2022-12-31,contradictory
 primary_energy_growth,Primary energy consumption growth (YoY),2022 Q4,2022-12-31,neutral
 output_growth,"Output growth (GDP, YoY)",2023 Q1,2023-03-31,neutral
@@ -55,8 +51,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2023 Q1,2023-03-31,neutr
 real_yield,10y real interest rate (index-linked gilt),2023 Q1,2023-03-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2023 Q1,2023-03-31,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2023 Q1,2023-03-31,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2023 Q1,2023-03-31,mild
-software_share_intangibles,Software share of software + R&D capital,2023 Q1,2023-03-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2023 Q1,2023-03-31,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2023 Q1,2023-03-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2023 Q1,2023-03-31,neutral
 output_growth,"Output growth (GDP, YoY)",2023 Q2,2023-06-30,neutral
@@ -67,8 +62,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2023 Q2,2023-06-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2023 Q2,2023-06-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2023 Q2,2023-06-30,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2023 Q2,2023-06-30,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2023 Q2,2023-06-30,mild
-software_share_intangibles,Software share of software + R&D capital,2023 Q2,2023-06-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2023 Q2,2023-06-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2023 Q2,2023-06-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2023 Q2,2023-06-30,neutral
 output_growth,"Output growth (GDP, YoY)",2023 Q3,2023-09-30,neutral
@@ -79,8 +73,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2023 Q3,2023-09-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2023 Q3,2023-09-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2023 Q3,2023-09-30,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2023 Q3,2023-09-30,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2023 Q3,2023-09-30,mild
-software_share_intangibles,Software share of software + R&D capital,2023 Q3,2023-09-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2023 Q3,2023-09-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2023 Q3,2023-09-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2023 Q3,2023-09-30,neutral
 output_growth,"Output growth (GDP, YoY)",2023 Q4,2023-12-31,neutral
@@ -91,8 +84,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2023 Q4,2023-12-31,contr
 real_yield,10y real interest rate (index-linked gilt),2023 Q4,2023-12-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2023 Q4,2023-12-31,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2023 Q4,2023-12-31,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2023 Q4,2023-12-31,mild
-software_share_intangibles,Software share of software + R&D capital,2023 Q4,2023-12-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2023 Q4,2023-12-31,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2023 Q4,2023-12-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2023 Q4,2023-12-31,neutral
 output_growth,"Output growth (GDP, YoY)",2024 Q1,2024-03-31,contradictory
@@ -103,8 +95,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2024 Q1,2024-03-31,contr
 real_yield,10y real interest rate (index-linked gilt),2024 Q1,2024-03-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2024 Q1,2024-03-31,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2024 Q1,2024-03-31,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2024 Q1,2024-03-31,mild
-software_share_intangibles,Software share of software + R&D capital,2024 Q1,2024-03-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2024 Q1,2024-03-31,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2024 Q1,2024-03-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2024 Q1,2024-03-31,neutral
 output_growth,"Output growth (GDP, YoY)",2024 Q2,2024-06-30,contradictory
@@ -115,8 +106,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2024 Q2,2024-06-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2024 Q2,2024-06-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2024 Q2,2024-06-30,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2024 Q2,2024-06-30,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2024 Q2,2024-06-30,mild
-software_share_intangibles,Software share of software + R&D capital,2024 Q2,2024-06-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2024 Q2,2024-06-30,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2024 Q2,2024-06-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2024 Q2,2024-06-30,neutral
 output_growth,"Output growth (GDP, YoY)",2024 Q3,2024-09-30,neutral
@@ -127,8 +117,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2024 Q3,2024-09-30,contr
 real_yield,10y real interest rate (index-linked gilt),2024 Q3,2024-09-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2024 Q3,2024-09-30,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2024 Q3,2024-09-30,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2024 Q3,2024-09-30,mild
-software_share_intangibles,Software share of software + R&D capital,2024 Q3,2024-09-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2024 Q3,2024-09-30,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2024 Q3,2024-09-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2024 Q3,2024-09-30,neutral
 output_growth,"Output growth (GDP, YoY)",2024 Q4,2024-12-31,neutral
@@ -139,8 +128,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2024 Q4,2024-12-31,neutr
 real_yield,10y real interest rate (index-linked gilt),2024 Q4,2024-12-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2024 Q4,2024-12-31,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2024 Q4,2024-12-31,neutral
-ip_equipment_share,Information-processing equipment share of fixed assets,2024 Q4,2024-12-31,mild
-software_share_intangibles,Software share of software + R&D capital,2024 Q4,2024-12-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2024 Q4,2024-12-31,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2024 Q4,2024-12-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2024 Q4,2024-12-31,neutral
 output_growth,"Output growth (GDP, YoY)",2025 Q1,2025-03-31,neutral
@@ -151,8 +139,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2025 Q1,2025-03-31,neutr
 real_yield,10y real interest rate (index-linked gilt),2025 Q1,2025-03-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2025 Q1,2025-03-31,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2025 Q1,2025-03-31,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2025 Q1,2025-03-31,mild
-software_share_intangibles,Software share of software + R&D capital,2025 Q1,2025-03-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2025 Q1,2025-03-31,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2025 Q1,2025-03-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2025 Q1,2025-03-31,neutral
 output_growth,"Output growth (GDP, YoY)",2025 Q2,2025-06-30,neutral
@@ -163,8 +150,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2025 Q2,2025-06-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2025 Q2,2025-06-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2025 Q2,2025-06-30,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2025 Q2,2025-06-30,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2025 Q2,2025-06-30,mild
-software_share_intangibles,Software share of software + R&D capital,2025 Q2,2025-06-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2025 Q2,2025-06-30,contradictory
 electricity_consumption_growth,Electricity consumption growth (YoY),2025 Q2,2025-06-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2025 Q2,2025-06-30,neutral
 output_growth,"Output growth (GDP, YoY)",2025 Q3,2025-09-30,neutral
@@ -175,8 +161,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2025 Q3,2025-09-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2025 Q3,2025-09-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2025 Q3,2025-09-30,mild
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2025 Q3,2025-09-30,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2025 Q3,2025-09-30,mild
-software_share_intangibles,Software share of software + R&D capital,2025 Q3,2025-09-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2025 Q3,2025-09-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2025 Q3,2025-09-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2025 Q3,2025-09-30,neutral
 output_growth,"Output growth (GDP, YoY)",2025 Q4,2025-12-31,neutral
@@ -187,8 +172,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2025 Q4,2025-12-31,neutr
 real_yield,10y real interest rate (index-linked gilt),2025 Q4,2025-12-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2025 Q4,2025-12-31,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2025 Q4,2025-12-31,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2025 Q4,2025-12-31,mild
-software_share_intangibles,Software share of software + R&D capital,2025 Q4,2025-12-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2025 Q4,2025-12-31,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2025 Q4,2025-12-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2025 Q4,2025-12-31,neutral
 output_growth,"Output growth (GDP, YoY)",2026 Q1,2026-03-31,neutral
@@ -199,8 +183,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2026 Q1,2026-03-31,neutr
 real_yield,10y real interest rate (index-linked gilt),2026 Q1,2026-03-31,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2026 Q1,2026-03-31,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2026 Q1,2026-03-31,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2026 Q1,2026-03-31,mild
-software_share_intangibles,Software share of software + R&D capital,2026 Q1,2026-03-31,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2026 Q1,2026-03-31,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2026 Q1,2026-03-31,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2026 Q1,2026-03-31,neutral
 output_growth,"Output growth (GDP, YoY)",2026 Q2,2026-06-30,neutral
@@ -211,8 +194,7 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2026 Q2,2026-06-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2026 Q2,2026-06-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2026 Q2,2026-06-30,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2026 Q2,2026-06-30,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2026 Q2,2026-06-30,mild
-software_share_intangibles,Software share of software + R&D capital,2026 Q2,2026-06-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2026 Q2,2026-06-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2026 Q2,2026-06-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2026 Q2,2026-06-30,neutral
 output_growth,"Output growth (GDP, YoY)",2026 Q3,2026-09-30,neutral
@@ -223,7 +205,6 @@ tfp_growth,"Multifactor productivity growth (TFP, YoY)",2026 Q3,2026-09-30,neutr
 real_yield,10y real interest rate (index-linked gilt),2026 Q3,2026-09-30,neutral
 ipp_investment_share,"IPP (software + R&D) investment (% of GFCF, 4q avg)",2026 Q3,2026-09-30,strong
 infocomm_investment_share,"Info & Comms sector investment (% of business investment, 4q avg)",2026 Q3,2026-09-30,mild
-ip_equipment_share,Information-processing equipment share of fixed assets,2026 Q3,2026-09-30,mild
-software_share_intangibles,Software share of software + R&D capital,2026 Q3,2026-09-30,neutral
+ict_investment_share,"ICT-equipment investment (% of business investment, 4q avg)",2026 Q3,2026-09-30,neutral
 electricity_consumption_growth,Electricity consumption growth (YoY),2026 Q3,2026-09-30,neutral
 primary_energy_growth,Primary energy consumption growth (YoY),2026 Q3,2026-09-30,neutral
