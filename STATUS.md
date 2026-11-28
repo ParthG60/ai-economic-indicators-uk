@@ -1,4 +1,7 @@
 # STATUS
+## 2026-11-28 — Automated monthly refresh
+Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
+
 ## 2026-11-28 — Adoption stream streamlined & transformation quarterly breakdown
 Full refresh 11/11 steps ok. Audit table in `data/refresh_status.csv`.
 - **Adoption track refocused**:
