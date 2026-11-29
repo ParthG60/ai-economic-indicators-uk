@@ -187,14 +187,13 @@ _others = _sc[_sc.geo_id != "GBR"]
 f4.add_scatter(x=_others.gdp_pc, y=_others["value"], mode="markers", name="Countries",
                text=_others["name"], marker=dict(color=BLUE, size=6, opacity=0.55),
                hovertemplate="%{text}: GDP/cap USD %{x:,.0f}, usage %{y:.2f}<extra></extra>")
-# Quadratic fit in log(GDP) — usage rises steeply then flattens with income. A straight log line bends
-# the wrong way here and dips below zero at very low incomes; the quadratic tracks the curve and stays
-# positive across the observed range.
+# Simple power-law fit: usage = c * GDP^b (a straight line in log-log). Simple, monotone, and always
+# positive across the range — no U-shape, and it doesn't dip below zero at low incomes.
 import numpy as np
-_lx = np.log(_sc.gdp_pc.values); _ly = _sc["value"].values
-_q = np.polyfit(_lx, _ly, 2)
+_lx = np.log(_sc.gdp_pc.values); _ly = np.log(_sc["value"].values)
+_bl, _al = np.polyfit(_lx, _ly, 1)
 _xs = np.linspace(_sc.gdp_pc.min(), _sc.gdp_pc.max(), 200)
-_ys = np.clip(np.polyval(_q, np.log(_xs)), 0, None)
+_ys = np.exp(_al + _bl * np.log(_xs))
 f4.add_scatter(x=_xs, y=_ys, mode="lines", name="Best fit",
                line=dict(color="#9aa7b1", width=2, dash="dash"),
                hovertemplate="fit<extra></extra>")
@@ -227,9 +226,9 @@ adoption_charts = (
        if has_topics else "")
     + chart(f4, "Anthropic cross-check: usage rises with income — the UK sits on the curve",
             "The Anthropic Economic Index (May 2026): Claude usage per adult vs GDP per capita, across "
-            "121 countries (GDP from the World Bank). Usage climbs steeply with income then flattens "
-            "(quadratic fit in log income, R²≈0.79). The UK sits on the curve for its income — near the "
-            "US and France, behind richer Anglophone peers (Australia, Singapore, Switzerland).")
+            "121 countries (GDP from the World Bank). Usage rises steadily with income (power-law fit). "
+            "The UK sits on the curve for its income — near the US and France, behind richer Anglophone "
+            "peers (Australia, Singapore, Switzerland).")
 )
 
 # ============================================================ TAKEOFF
@@ -535,7 +534,7 @@ n_strong, n_mild = int(n.get("strong", 0)), int(n.get("mild", 0))
 home_cards = "".join([
     (f"<a class='home-card' href='adoption.html'><div class='hn'>01</div><h3>Adoption</h3>"
      f"<p>How far AI use has spread across UK firms and people, and whether the public expects to gain from it.</p>"
-     f"<div class='stat'>{adults_now:.0f}%</div><div class='statl'>of UK adults have used an AI tool, up from {ind.ofcom_adults_used_ai_pct.dropna().iloc[0]:.0f}% in 2023</div>"
+     f"<div class='stat'>{firms_now:.0f}%</div><div class='statl'>of UK businesses (10+ employees) report using AI, up from {bics.firm_10plus_pct.iloc[0]:.0f}% in 2023</div>"
      f"<div class='go'>View the adoption track &rarr;</div></a>"),
     (f"<a class='home-card' href='transformation.html'><div class='hn'>02</div><h3>Transformation</h3>"
      f"<p>Whether AI is yet visible in the wider economy as fast, capital-led growth, across {len(sc)} macro indicators.</p>"
