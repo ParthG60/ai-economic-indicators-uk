@@ -30,3 +30,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 EMAIL_methodology.md
+
+# Generated on every refresh; published to Pages via the CI artifact, not from git.
+# Keeping them out of git stops the monthly-refresh workflow and local rebuilds from
+# fighting over identical-but-regenerated HTML.
+dashboard/*.html
+data/refresh_status.csv
