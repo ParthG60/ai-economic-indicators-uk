@@ -88,7 +88,10 @@ bics = pd.read_csv(D("adoption", "bics_firm_adoption.csv")); bics["d"] = pd.to_d
 ind = pd.read_csv(D("adoption", "individual_adoption.csv")); ind["d"] = pd.to_datetime(ind.date + "-01")
 opn = pd.read_csv(D("adoption", "opn_individual_sentiment.csv")); opn["d"] = pd.to_datetime(opn.date + "-01")
 opnbr = pd.read_csv(D("adoption", "opn_benefits_risks.csv")); opnbr["d"] = pd.to_datetime(opnbr.date + "-01")
+yougov = pd.read_csv(D("adoption", "yougov_ai_optimism.csv")); yougov["d"] = pd.to_datetime(yougov.date + "-01")
 dmp = pd.read_csv(D("adoption", "dmp_ai_expectations.csv"))
+anth_c = pd.read_csv(D("adoption", "anthropic_usage_percapita.csv"))
+anth_u = pd.read_csv(D("adoption", "anthropic_uk_profile.csv"))
 sec = pd.read_csv(D("adoption", "bics_firm_adoption_by_sector.csv"))
 xc = pd.read_csv(D("adoption", "crosscountry_firm_adoption.csv"))
 ukr = xc[xc.country == "United Kingdom"].iloc[0]
@@ -101,7 +104,7 @@ firms_month = bics.d.iloc[-1].strftime("%B %Y")     # latest BICS wave, e.g. "Se
 adoption_cards = "".join([
     card("UK firms using AI", f"{bics.firm_10plus_pct.iloc[-1]:.0f}%", f"ONS BICS, 10+ employees · from {bics.firm_10plus_pct.iloc[0]:.0f}% (Sep-23)", BLUE),
     card("UK adults using AI", f"{ind.ofcom_adults_used_ai_pct.dropna().iloc[-1]:.0f}%", f"Ofcom · from {ind.ofcom_adults_used_ai_pct.dropna().iloc[0]:.0f}% (2023)", ACCENT),
-    card("Adults: AI’s risks vs benefits", f"{opnbr.risks_pct.iloc[-1]:.0f}% risks", f"ONS OPN · “more risks” share, {opnbr.risks_pct.iloc[0]:.0f}% → {opnbr.risks_pct.iloc[-1]:.0f}%", ORANGE),
+    card("Adults: pessimistic about AI", f"{yougov.pessimistic_pct.iloc[-1]:.0f}%", f"YouGov GB · from {yougov.pessimistic_pct.iloc[0]:.0f}% (2023)", ORANGE),
     card("Large firms (250+)", f"{bics.headline_250plus_pct.dropna().iloc[-1]:.0f}%", "ONS BICS · latest", BLUE),
     card("BoE panel (10+ firms)", f"{surv[surv.survey.str.contains('Decision Maker')].firm_pct.iloc[0]:.0f}%", "Decision Maker Panel · broad question basis", MUTED),
 ])
@@ -123,17 +126,34 @@ f1.add_scatter(x=io_.d, y=io_.ofcom_adults_used_ai_pct, name="Adults who have us
 chatgpt_line(f1)
 style(f1, pct=True)
 
-# f2: Public opinion — the three-way ONS OPN view on AI's benefits vs risks
-f2 = go.Figure()
-f2.add_scatter(x=opnbr.d, y=opnbr.risks_pct, name="More risks than benefits",
-               mode="lines+markers", line=dict(color=ORANGE, width=2.8), hovertemplate="More risks: %{y:.0f}%<extra></extra>")
-f2.add_scatter(x=opnbr.d, y=opnbr.equal_pct, name="Equal benefits & risks",
-               mode="lines+markers", line=dict(color="#9aa7b1", width=2.2), hovertemplate="Equal: %{y:.0f}%<extra></extra>")
-f2.add_scatter(x=opnbr.d, y=opnbr.benefits_pct, name="More benefits than risks",
-               mode="lines+markers", line=dict(color=BLUE, width=2.8), hovertemplate="More benefits: %{y:.0f}%<extra></extra>")
-chatgpt_line(f2)
-style(f2, pct=True)
-f2.update_yaxes(title_text="Share of GB adults (%)", title_font=dict(size=11), range=[0, 55])
+# f2: Public opinion — two panels. Left: YouGov GB optimism vs pessimism (the sharper, moving
+# signal). Right: ONS OPN three-way benefits-vs-risks (the regular official series).
+f2 = make_subplots(rows=1, cols=2, horizontal_spacing=0.11,
+                   subplot_titles=["YouGov: optimistic vs pessimistic (GB)",
+                                   "ONS OPN: benefits vs risks (3-way, GB)"])
+f2.add_scatter(x=yougov.d, y=yougov.pessimistic_pct, name="Pessimistic",
+               mode="lines+markers", line=dict(color=ORANGE, width=2.8),
+               hovertemplate="Pessimistic: %{y:.0f}%<extra></extra>", row=1, col=1)
+f2.add_scatter(x=yougov.d, y=yougov.optimistic_pct, name="Optimistic",
+               mode="lines+markers", line=dict(color=BLUE, width=2.8),
+               hovertemplate="Optimistic: %{y:.0f}%<extra></extra>", row=1, col=1)
+f2.add_scatter(x=opnbr.d, y=opnbr.risks_pct, name="More risks", showlegend=False,
+               mode="lines+markers", line=dict(color=ORANGE, width=2.4),
+               hovertemplate="More risks: %{y:.0f}%<extra></extra>", row=1, col=2)
+f2.add_scatter(x=opnbr.d, y=opnbr.equal_pct, name="Equal", showlegend=False,
+               mode="lines+markers", line=dict(color="#9aa7b1", width=2),
+               hovertemplate="Equal: %{y:.0f}%<extra></extra>", row=1, col=2)
+f2.add_scatter(x=opnbr.d, y=opnbr.benefits_pct, name="More benefits", showlegend=False,
+               mode="lines+markers", line=dict(color=BLUE, width=2.4),
+               hovertemplate="More benefits: %{y:.0f}%<extra></extra>", row=1, col=2)
+f2.update_layout(font=dict(family=FONT, size=12, color=INK), height=340, margin=dict(l=8, r=14, t=40, b=8),
+                 hovermode="x unified", plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
+                 hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)),
+                 legend=dict(orientation="h", y=1.16, yanchor="bottom", x=0, font=dict(size=11), bgcolor="rgba(0,0,0,0)"))
+f2.update_xaxes(showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=10.5))
+f2.update_yaxes(showgrid=True, gridcolor=GRID, ticksuffix="%", tickfont=dict(size=10.5), range=[0, 60])
+for a in f2.layout.annotations:
+    a.font.size = 11.5; a.font.color = MUTED; a.xanchor = "left"
 
 # f2b: What firms expect AI to do — BoE Decision Maker Panel (expected 3-yr impact)
 f2b = go.Figure()
@@ -168,17 +188,50 @@ if oai is not None:
                 f3.add_scatter(x=s.date, y=s[col] * 100, name=name,
                                line=dict(color=colr, width=2.5), mode="lines",
                                hovertemplate=name + ": %{y:.1f}%<extra></extra>")
-chatgpt_line(f3)
 style(f3, h=340, pct=True)
 f3.update_yaxes(title_text="Share of UK messages (%)", title_font=dict(size=11))
+f3.update_xaxes(range=["2024-06-01", "2026-10-01"])
+
+# f4: Claude usage per adult, by country (Anthropic Economic Index, May 2026 snapshot)
+# A cross-country cross-section makes sense here because Anthropic publishes only two monthly
+# snapshots (Apr+May 2026) — not a long UK monthly series. Horizontal bars, sorted.
+f4 = go.Figure()
+_f4 = anth_c.sort_values("index")
+_cols = [ORANGE if c == "United Kingdom" else BLUE for c in _f4.country]
+f4.add_bar(x=_f4["index"], y=_f4.country, orientation="h", marker_color=_cols,
+           text=[f"{v:.2f}" for v in _f4["index"]], textposition="outside",
+           hovertemplate="%{y}: %{x:.2f}<extra></extra>")
+style(f4, h=440, unified=False, legend=False)
+f4.update_xaxes(title_text="Claude usage per adult (index, 1 = world average)", title_font=dict(size=11))
+f4.update_yaxes(showgrid=False)
+
+# f5: What UK Claude usage looks like — use case, collaboration mode, top topics (May 2026)
+f5 = make_subplots(rows=1, cols=2, horizontal_spacing=0.16,
+                   subplot_titles=["Work vs personal vs coursework", "Top request topics"])
+_uc = anth_u[anth_u.group == "Use case"]
+f5.add_bar(x=_uc.pct, y=_uc.cut, orientation="h", marker_color=[BLUE, ACCENT, MUTED],
+           text=[f"{v:.0f}%" for v in _uc.pct], textposition="outside", showlegend=False,
+           hovertemplate="%{y}: %{x:.1f}%<extra></extra>", row=1, col=1)
+_tp = anth_u[anth_u.group == "Top topic"]
+f5.add_bar(x=_tp.pct, y=_tp.cut, orientation="h", marker_color=TEALG,
+           text=[f"{v:.1f}%" for v in _tp.pct], textposition="outside", showlegend=False,
+           hovertemplate="%{y}: %{x:.1f}%<extra></extra>", row=1, col=2)
+f5.update_layout(font=dict(family=FONT, size=11, color=INK), height=280, margin=dict(l=8, r=40, t=30, b=8),
+                 plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
+                 hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)))
+f5.update_xaxes(showgrid=True, gridcolor=GRID, showline=False, ticks="", tickfont=dict(size=10))
+f5.update_yaxes(showgrid=False, tickfont=dict(size=10.5), automargin=True)
+for a in f5.layout.annotations:
+    a.font.size = 11; a.font.color = MUTED; a.xanchor = "left"
 
 adoption_charts = (
     chart(f1, "Diffusion: share of UK businesses and population using AI",
           "Adoption tracked across both firms and people on a unified timeline. Business use (ONS BICS, 10+ employees) rose from 12% in late 2023 to 37% by late 2026; adult use (Ofcom) climbed to 54%.")
-    + chart(f2, "Public opinion: do Britons see AI as more of a benefit or a risk?",
-            "ONS Opinions and Lifestyle Survey (OPN) — the three-way balance of benefits vs risks. "
-            "The ‘more risks’ share has climbed from 26% in late 2023 to 38% by 2026, while ‘more benefits’ "
-            "has slipped to 13%: scepticism is hardening even as adoption surges.")
+    + chart(f2, "Public opinion: Britons are turning against AI",
+            "Two GB trackers. YouGov (left): pessimism about AI’s overall impact has climbed from 34% "
+            "in 2024 to 52% by late 2026, while optimism stays flat near 19% — the clearest public-opinion "
+            "shift available. ONS OPN (right): the three-way balance of benefits vs risks, the regular "
+            "official series.")
     + chart(f2b, "What firms expect: AI’s coming impact on productivity and jobs",
             "Bank of England Decision Maker Panel (~2.5k UK CFOs/CEOs). Asked what AI will do over the next "
             "three years, firms expect a rising productivity gain (+1.5% → +2.6%) and a steady, small fall in "
@@ -186,6 +239,14 @@ adoption_charts = (
     + (chart(f3, "Usage intensity across domains: what UK users actually do in AI (OpenAI)",
              "Observed monthly topic composition of UK ChatGPT interactions (OpenAI Signals v3.0, ~1m messages/month). Early adoption was dominated by writing (43%) and coding (13%); usage has rapidly broadened into practical guidance (29%), search (23%), multimedia (7%), and creative expression (10%).")
        if has_topics else "")
+    + chart(f4, "Anthropic cross-check: Claude usage per adult, by country",
+            "The Anthropic Economic Index (May 2026). Claude usage per adult, indexed to the world "
+            "average. Anglophone and Northern-European countries lead; the UK sits mid-table, close "
+            "to France and the US — higher than most of the EU.")
+    + chart(f5, "What UK Claude usage looks like — use case and top topics",
+            "Same Anthropic snapshot (May 2026). UK usage leans personal (43%) over work (39%), and "
+            "toward collaboration (55%) rather than delegation (45%). Content-writing, education and "
+            "research dominate the request mix.")
 )
 
 # ============================================================ TAKEOFF
@@ -231,25 +292,14 @@ fh.update_layout(font=dict(family=FONT, size=11, color=INK), height=32 * len(oke
                  xaxis=dict(side="top", tickfont=dict(size=9.5), showgrid=False),
                  yaxis=dict(tickfont=dict(size=11), showgrid=False, autorange="reversed"))
 
-# per-indicator small multiples (uniform teal line; per-point hover shows that quarter's value)
-keys = list(sd.key); ncol = 3; nrow = -(-len(keys) // ncol)
-fg = make_subplots(rows=nrow, cols=ncol, subplot_titles=[wrap2(i) for i in sd.indicator],
-                   vertical_spacing=0.2, horizontal_spacing=0.07)
-for i, (_, r) in enumerate(sd.iterrows()):
-    d = pd.read_csv(D("takeoff", f"{r.key}.csv")); d["date"] = pd.to_datetime(d.date)
-    rr, cc = i // ncol + 1, i % ncol + 1
-    fg.add_scatter(x=d.date, y=d.value, mode="lines", line=dict(color=ACCENT, width=2),
-                   showlegend=False, hovertemplate="%{x|%b %Y}: %{y:.2f}<extra></extra>", row=rr, col=cc)
-    if "YoY" in str(r.unit):
-        lo, hi = min(0, d.value.min()), max(0, d.value.max()); pad = (hi - lo) * 0.12 or 1
-        fg.update_yaxes(range=[lo - pad, hi + pad], row=rr, col=cc)
-fg.update_layout(font=dict(family=FONT, size=10.5, color=INK), height=235 * nrow, margin=dict(l=8, r=8, t=34, b=8),
-                 plot_bgcolor="white", paper_bgcolor="white",
-                 hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)))
-fg.update_xaxes(showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=9))
-fg.update_yaxes(showgrid=True, gridcolor=GRID, zeroline=True, zerolinecolor="#c4cad4", zerolinewidth=1.3, tickfont=dict(size=9))
-for a in fg.layout.annotations: a.font.size = 10.5; a.font.color = INK   # 2-line wrapped subplot titles
-takeoff_charts = chart(fh, "Evidence by indicator, by quarter. Hover any cell for its quarter, level and rationale") + chart(fg, "Each indicator over time vs its 1997–2019 average (hover for the value at any quarter)")
+# per-indicator small multiples, each paired with its own succinct explainer alongside it.
+# Assembly happens after INDICATOR_EXPLAINERS is defined (below), so each indicator row can carry
+# its own "what / why" note: mini time-series on the left, note on the right, one indicator at a
+# time, rather than one 11-panel grid plus a card wall at the bottom.
+def _short(s):
+    return s.replace("<i>", "").replace("</i>", "")
+
+takeoff_charts = chart(fh, "Evidence by indicator, by quarter. Hover any cell for its quarter, level and rationale")
 
 # ============================================================ CANARIES
 # Consolidated to four charts around one "so what". All from LFS microdata (stock + longitudinal flows).
@@ -437,6 +487,16 @@ STYLE = f"""<style>
  .gcard .gl{{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 7px}}
  .gcard p{{margin:0;font-size:13px;color:#3c4a57;line-height:1.55}}
  .gcard p b{{color:var(--ink);font-weight:600}}
+ /* per-indicator rows: chart left, succinct note right */
+ .ind-rows{{display:flex;flex-direction:column;gap:12px}}
+ .ind-row{{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid var(--rule);border-radius:11px;padding:12px 16px;background:var(--surface);box-shadow:0 1px 2px rgba(11,31,51,.04)}}
+ .ind-plot{{min-width:0}}
+ .ind-note .ind-name{{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}}
+ .ind-lvl{{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--rule);border-radius:20px;padding:2px 8px;font-weight:500}}
+ .ind-note .ind-what{{font-size:12.5px;color:#3c4a57;line-height:1.5;margin:0 0 5px}}
+ .ind-note .ind-why{{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0}}
+ .ind-badge{{display:inline-block;font-size:11px;color:#9a6a1a;margin-top:7px}}
+ @media (max-width:760px){{.ind-row{{grid-template-columns:1fr;gap:8px}}}}
  /* evidence legend + note */
  .legend{{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:12.5px;color:var(--muted);margin:10px 0 18px}}
  .legend .sq{{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;border:1px solid var(--rule)}}
@@ -584,7 +644,7 @@ INDICATOR_EXPLAINERS = {
     ),
     "computer_services_imports": (
         "Computer and information services imports as a share of total UK imports.",
-        "The UK buys frontier AI as imported cloud compute and API calls (AWS, Azure, OpenAI, Anthropic) rather than building mega-clusters domestically."
+        "The UK buys frontier AI as imported cloud compute and API calls, rather than building mega-clusters at home."
     ),
     "capital_share": (
         "Gross operating surplus as a percentage of gross value added (100 minus labour's share of income).",
@@ -601,15 +661,14 @@ INDICATOR_EXPLAINERS = {
     "ipp_investment_share": (
         "Investment in intellectual property products (software and R&amp;D) as a share of gross fixed capital formation. "
         "<i>A flow of new spending.</i>",
-        "How much of each year's brand-new business investment is software and R&amp;D rather than buildings or machinery. "
-        "The most direct, fastest-moving read on whether firms are buying AI-era intangibles."
+        "How much of each year's brand-new business investment is software and R&amp;D rather than buildings or machinery "
+        "— the fastest-moving read on whether firms are buying AI-era intangibles."
     ),
     "infocomm_investment_share": (
         "Capital investment by the <i>Information &amp; Communication sector</i> as a share of total business investment. "
         "<i>A flow, by industry.</i>",
-        "How much new investment comes from the telecoms, hosting and software <i>industry itself</i> — the closest UK "
-        "proxy for a domestic AI-infrastructure build-out. Unlike the hardware measure below, it counts the money a "
-        "datacentre or cloud firm spends."
+        "How much new investment comes from the telecoms, hosting and software industry itself — the closest UK proxy "
+        "for a domestic AI-infrastructure build-out."
     ),
     "ip_equipment_share": (
         "Computer hardware and telecoms equipment as a share of the UK's <i>net capital stock</i>. "
@@ -620,9 +679,8 @@ INDICATOR_EXPLAINERS = {
     "ict_investment_share": (
         "ICT-equipment investment as a share of total business investment. "
         "<i>A flow of new spending, by asset.</i>",
-        "The share of each quarter's business investment going into information &amp; communications technology "
-        "hardware — Stanford's 'single capital good most at risk'. Live quarterly, unlike the annual capital-stock "
-        "ratios. Flat-to-soft: no domestic hardware build-out yet, consistent with the UK buying compute as an import."
+        "The share of each quarter's business investment going into ICT hardware — Stanford's 'single capital good most "
+        "at risk'. Flat-to-soft: no domestic hardware build-out yet."
     ),
     "software_share_intangibles": (
         "Software as a share of the combined software <i>plus</i> R&amp;D capital stock. "
@@ -640,22 +698,37 @@ INDICATOR_EXPLAINERS = {
     ),
 }
 
-trans_cards = []
+# Assemble the per-indicator rows now that the explainers exist.
+takeoff_rows = []
 for _, r in sd.iterrows():
-    k = r.key
-    what, why = INDICATOR_EXPLAINERS.get(k, ("Macroeconomic series.", "Monitors AI economic takeoff."))
+    d = pd.read_csv(D("takeoff", f"{r.key}.csv")); d["date"] = pd.to_datetime(d.date)
+    fi = go.Figure()
+    fi.add_scatter(x=d.date, y=d.value, mode="lines", line=dict(color=ACCENT, width=2.2),
+                   hovertemplate="%{x|%b %Y}: %{y:.2f}<extra></extra>")
+    if "YoY" in str(r.unit):
+        lo, hi = min(0, d.value.min()), max(0, d.value.max()); pad = (hi - lo) * 0.12 or 1
+        fi.update_yaxes(range=[lo - pad, hi + pad])
+    fi.update_layout(font=dict(family=FONT, size=10.5, color=INK), height=190,
+                     margin=dict(l=8, r=10, t=8, b=8), showlegend=False,
+                     plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
+                     hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)))
+    fi.update_xaxes(showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=9))
+    fi.update_yaxes(showgrid=True, gridcolor=GRID, zeroline=True, zerolinecolor="#c4cad4", zerolinewidth=1.2, tickfont=dict(size=9))
+    what, why = INDICATOR_EXPLAINERS.get(r.key, ("Macroeconomic series.", "Monitors AI economic takeoff."))
     stale_badge = ""
     if bool(r.get("stale", False)):
         yr = pd.Timestamp(r.latest_date).year
-        stale_badge = (f"<p class='gl' style='color:#9a6a1a;margin-top:8px'>"
-                       f"&#9888; Annual source &middot; data to {yr}</p>")
-    trans_cards.append(
-        f"<div class='gcard'><p class='gl'>{r.indicator}</p>"
-        f"<p><b>What it is:</b> {what}</p>"
-        f"<p style='margin-top:6px;'><b>Why useful:</b> {why}</p>"
-        f"{stale_badge}</div>"
-    )
-trans_guide = "<div class='guide'>" + "".join(trans_cards) + "</div>"
+        stale_badge = (f"<span class='ind-badge'>&#9888; Annual source &middot; data to {yr}</span>")
+    lvl = str(r.get("score", "")).capitalize()
+    takeoff_rows.append(
+        f"<div class='ind-row'>"
+        f"<div class='ind-plot'>{div(fi)}</div>"
+        f"<div class='ind-note'>"
+        f"<div class='ind-name'>{r.indicator} <span class='ind-lvl'>{lvl}</span></div>"
+        f"<p class='ind-what'>{_short(what)}</p>"
+        f"<p class='ind-why'>{_short(why)}</p>"
+        f"{stale_badge}</div></div>")
+takeoff_charts = takeoff_charts + "<div class='ind-rows'>" + "".join(takeoff_rows) + "</div>"
 
 trans_body = (
     "<div class='pagehead'><p class='eyebrow'>02 &middot; Transformation</p><h1>Is AI driving explosive growth yet</h1>"
@@ -664,10 +737,9 @@ trans_body = (
     "Core output and productivity look ordinary.</p></div>"
     f"{score_legend}"
     "<p class='sub'>The grid reads left to right by quarter, from 2022 Q1 onward. Hover any cell for that quarter's value and "
-    "its evidence level; the charts below show each indicator against its pre-AI average.</p>"
+    "its evidence level. Below, each indicator is shown over time against its 1997–2019 average, with a short note on "
+    "what it measures and why it matters.</p>"
     f"<div class='grid1'>{takeoff_charts}</div>"
-    "<h3 style='margin:32px 0 14px;font-family:\"Bricolage Grotesque\",system-ui,sans-serif;font-size:18px;'>Indicator Guide: What Each Measures and Why Useful</h3>"
-    f"{trans_guide}"
     f"{trans_method}")
 page("transformation.html", "Transformation · UK AI Economic Indicators", "Transformation", trans_body)
 

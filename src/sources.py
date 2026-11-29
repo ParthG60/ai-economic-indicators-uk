@@ -286,9 +286,14 @@ def opn_ai_benefits_risks():
     for row in wb["Table_8"].iter_rows(values_only=True):
         if not row or row[0] is None or row[1] is None:
             continue
-        m = re.search(r"([A-Za-z]+)\s+(20\d{2})", str(row[0]))
-        if not (m and m.group(1).lower() in _MONTHS):
+        label = str(row[0])
+        # OPN fieldwork spans a range ("5 to 30 June 2024"): use the LAST month-year in the label so
+        # fortnightly waves don't collapse onto each other (two April rows -> two distinct dates).
+        ms = list(re.finditer(r"([A-Za-z]+)\s+(20\d{2})", label))
+        ms = [m for m in ms if m.group(1).lower() in _MONTHS]
+        if not ms:
             continue
+        m = ms[-1]
         # columns: [q, benefits %, ...LCL/UCL, equal %, ...LCL/UCL, risks %, ...LCL/UCL, dk %, ...]
         try:
             benefits, equal, risks = int(row[1]), int(row[4]), int(row[7])
@@ -298,6 +303,7 @@ def opn_ai_benefits_risks():
                      "benefits_pct": benefits, "equal_pct": equal, "risks_pct": risks})
     if not recs:
         raise RuntimeError("OPN Table 8 parse found no rows")
+    # keep the latest print if two waves share a month; otherwise preserve every wave
     return (pd.DataFrame(recs).drop_duplicates("date", keep="last")
             .sort_values("date").reset_index(drop=True))
 

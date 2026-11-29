@@ -66,6 +66,16 @@
  .gcard .gl{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 7px}
  .gcard p{margin:0;font-size:13px;color:#3c4a57;line-height:1.55}
  .gcard p b{color:var(--ink);font-weight:600}
+ /* per-indicator rows: chart left, succinct note right */
+ .ind-rows{display:flex;flex-direction:column;gap:12px}
+ .ind-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid var(--rule);border-radius:11px;padding:12px 16px;background:var(--surface);box-shadow:0 1px 2px rgba(11,31,51,.04)}
+ .ind-plot{min-width:0}
+ .ind-note .ind-name{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+ .ind-lvl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--rule);border-radius:20px;padding:2px 8px;font-weight:500}
+ .ind-note .ind-what{font-size:12.5px;color:#3c4a57;line-height:1.5;margin:0 0 5px}
+ .ind-note .ind-why{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0}
+ .ind-badge{display:inline-block;font-size:11px;color:#9a6a1a;margin-top:7px}
+ @media (max-width:760px){.ind-row{grid-template-columns:1fr;gap:8px}}
  /* evidence legend + note */
  .legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:12.5px;color:var(--muted);margin:10px 0 18px}
  .legend .sq{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;border:1px solid var(--rule)}

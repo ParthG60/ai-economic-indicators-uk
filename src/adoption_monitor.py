@@ -165,6 +165,20 @@ else:
     print("  OPN benefits/risks: curated fallback (live release unavailable)")
 opn_br.to_csv(os.path.join(DATA,"opn_benefits_risks.csv"), index=False)
 
+# ---------------------------------------------------------------- 2b(ii). PUBLIC OPINION (YouGov GB)
+# The ONS OPN "benefits vs risks" three-way is regular but moves little year-to-year. YouGov runs a
+# cleaner, more dynamic GB tracker: "Would you say you are optimistic or pessimistic about the impact
+# that artificial intelligence will have overall?" (~2,000 GB adults, weighted). Pessimism climbs from
+# 34% (2024) to 52% (Sep 2026) while optimism stays flat near 19% — the clearest public-opinion signal
+# available for GB. Curated: YouGov publishes these as articles/chart data, not a machine-readable feed.
+# Sources: YouGov GB (May 2023, Oct 2023, Feb 2024, Sep 2026).
+yougov = pd.DataFrame({
+    "date": ["2023-05", "2023-10", "2024-02", "2026-09"],
+    "optimistic_pct":  [19, 18, 22, 19],
+    "pessimistic_pct": [35, 35, 34, 52],
+})
+yougov.to_csv(os.path.join(DATA,"yougov_ai_optimism.csv"), index=False)
+
 # ---------------------------------------------------------------- 2c. GOLD-STANDARD SURVEY PANEL
 # A tight comparison of the few UK sources with a large, regularly-updated, weighted sample:
 #   - ONS BICS: official fortnightly census-based business survey (~10k firms), 10+ employees.
@@ -199,6 +213,36 @@ dmp_exp = pd.DataFrame({
     "employment_pct":  [-0.8, -1.4, -1.3],   # expected cumulative effect on headcount, next 3 yrs (%)
 })
 dmp_exp.to_csv(os.path.join(DATA,"dmp_ai_expectations.csv"), index=False)
+
+# ---------------------------------------------------------------- 2c(iii). ANTHROPIC ECONOMIC INDEX
+# The Anthropic Economic Index (release 2026-06-26) measures Claude usage by geography. Unlike
+# OpenAI Signals (a long monthly UK series), Anthropic publishes only two monthly snapshots
+# (Apr + May 2026) but with a rich cross-country cross-section. Two UK-relevant cuts:
+#   (a) usage_per_capita_index — Claude usage per adult, indexed, across 121 countries (UK ~#16).
+#   (b) the personality of UK usage: work vs personal vs coursework share, and augmentation
+#       (collaborating with Claude) vs automation (delegating) share.
+# Source: data/release-2026-06-26.zip (Anthropic Economic Index, May 2026), geo=GBR.
+anthropic_country = pd.DataFrame({
+    "country": ["Australia", "Singapore", "Switzerland", "Luxembourg", "New Zealand",
+                "Canada", "Norway", "Iceland", "Malta", "France",
+                "Netherlands", "United States", "Belgium", "South Korea", "Denmark",
+                "United Kingdom", "Portugal", "Ireland", "Estonia", "Cyprus"],
+    "index":   [6.40, 5.81, 5.02, 4.85, 4.84, 4.13, 4.04, 4.02, 4.00, 3.97,
+                3.90, 3.87, 3.80, 3.78, 3.57, 3.35, 3.32, 3.23, 3.21, 3.08],
+})
+anthropic_country.to_csv(os.path.join(DATA,"anthropic_usage_percapita.csv"), index=False)
+
+anthropic_uk = pd.DataFrame({
+    "cut":   ["Work", "Personal", "Coursework",
+              "Augmentation (collaborate)", "Automation (delegate)",
+              "Content & copywriting", "Education & learning", "Research & intelligence",
+              "Hobbies & lifestyle", "Software development"],
+    "group": ["Use case", "Use case", "Use case",
+              "Collaboration", "Collaboration",
+              "Top topic", "Top topic", "Top topic", "Top topic", "Top topic"],
+    "pct":   [39.0, 43.5, 17.5, 55.2, 44.8, 21.5, 15.1, 12.3, 11.1, 8.2],
+})
+anthropic_uk.to_csv(os.path.join(DATA,"anthropic_uk_profile.csv"), index=False)
 
 # ---------------------------------------------------------------- 2d. ENTERPRISE SPEND (Stripe UK)
 # The Stripe AI Index (Ernie Tedeschi, Stripe Economics, Nov 2026) tracks weekly pay-ins volume for

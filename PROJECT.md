@@ -43,18 +43,23 @@ Three components, from Research Note #1 (June 2026):
    - FLAG the capital share as noisier than the US (North Sea oil, finance, housing) and the
      domestic-capital shares as structurally muted (AI hardware imported).
 
-3. **Adoption Monitor — surveys.** Four high-quality figures, each with a regular official source:
+3. **Adoption Monitor — surveys.** Six figures, each with a credible regular source:
    1. **Diffusion** — ONS BICS firm adoption (10+ employees, quarterly) + Ofcom adult use (annual).
-   2. **Public opinion** — ONS OPN *benefits-vs-risks* three-way question (live, Table 8). Replaced
-      the flat "AI will benefit me" tracker, which was irregular and static at ~40%.
+   2. **Public opinion (2-panel)** — YouGov GB *optimistic-vs-pessimistic* tracker (pessimism 34% in
+      2024 → 52% in Sep 2026; the sharpest GB signal) alongside ONS OPN *benefits-vs-risks* three-way
+      (live, Table 8, the regular official series). Replaced the flat "AI will benefit me" tracker.
    3. **Firm expectations** — BoE Decision Maker Panel: expected 3-year AI effect on productivity
       vs headcount (~2.5k CFOs/CEOs, quarterly waves).
    4. **Usage intensity** — OpenAI Signals: UK domain topic composition, monthly (Jul 2024 onward).
+   5. **Anthropic cross-check (country)** — Claude usage per adult by country (Anthropic Economic Index,
+      May 2026 snapshot).
+   6. **Anthropic cross-check (UK profile)** — UK work vs personal vs coursework, top request topics.
+      Anthropic publishes only two monthly snapshots (Apr+May 2026), so this is a cross-section, not a
+      time series; it complements, not replaces, the OpenAI monthly line.
 
-   The sporadic, unweighted PR polls (BCC/Atos, Lloyds), one-off DSIT polls, and the YouGov GB
-   AI tracker are excluded: no GB "good/harm" tracker exists (that's Gallup US), the YouGov GB
-   series is optimistic/pessimistic and has no 2025 point, and neither clears the "regular, weighted,
-   official" bar the way BICS/OPN/DMP do.
+   The sporadic, unweighted PR polls (BCC/Atos, Lloyds) and one-off DSIT polls stay excluded. YouGov
+   is now used for the optimism/pessimism *direction* (it moves and is weighted), but it has no 2025
+   point for that exact wording, so ONS OPN remains the regular official spine alongside it.
 
 ## UK replication strategy (draft — to refine)
 | Stanford input | US source | UK analogue (candidate) |
