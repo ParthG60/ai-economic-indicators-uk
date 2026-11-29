@@ -1,4 +1,18 @@
 # STATUS
+## 2026-11-29 — Fix the recurring monthly-refresh conflicts (untrack generated HTML)
+- **Root cause:** the `monthly-refresh` workflow committed the fully regenerated
+  `dashboard/*.html` back to `main`. So every local rebuild + CI refresh diverged, and the
+  workflow's `git pull --rebase` step hit "could not apply … Automated monthly data refresh"
+  conflicts on the generated files — the "old update" failures.
+- **Fix:** `dashboard/*.html` and `data/refresh_status.csv` are now **gitignored and untracked**.
+  Pages serves the site from the CI **artifact** (`upload-pages-artifact` → `path: dashboard`),
+  not from git-tracked files, so nothing is lost — local dev still regenerates the HTML for
+  preview. The workflow now commits **only durable `data/` CSVs**, never the HTML, with a
+  conflict fallback.
+- **Verified:** two consecutive workflow runs both succeed; a local `build_dashboard.py`
+  rebuild now produces a **zero-change git status**, so CI and local work can no longer fight
+  over the same files.
+
 ## 2026-11-29 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
 
