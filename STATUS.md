@@ -9,9 +9,13 @@
   not from git-tracked files, so nothing is lost — local dev still regenerates the HTML for
   preview. The workflow now commits **only durable `data/` CSVs**, never the HTML, with a
   conflict fallback.
-- **Verified:** two consecutive workflow runs both succeed; a local `build_dashboard.py`
-  rebuild now produces a **zero-change git status**, so CI and local work can no longer fight
-  over the same files.
+- **Second failure mode fixed:** rerunning a failed run with `gh run rerun --failed` left the
+  partial `github-pages` artifact in place, so `deploy-pages` then errored with *"Multiple
+  artifacts named github-pages were unexpectedly found… count is 2"*. Set
+  `concurrency.cancel-in-progress: true` so a new run supersedes any stale one. If a run fails
+  on the deploy step, **trigger a fresh `workflow_dispatch`, never `--failed` rerun**.
+- **Verified:** consecutive workflow runs succeed; a local `build_dashboard.py` rebuild now
+  produces a **zero-change git status**.
 
 ## 2026-11-29 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
