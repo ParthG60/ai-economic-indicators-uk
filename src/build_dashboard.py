@@ -248,7 +248,7 @@ score_legend = "<div class='legend'>" + "".join(
 # (previously every cell reused the latest rationale — fixed: per-cell level, plus the indicator note).
 periods = sorted(hist.period_date.unique())
 plab = {p: hist[hist.period_date == p].period.iloc[0] for p in periods}
-cur = sc.set_index("key"); okeys = list(sd.key)[::-1]
+cur = sc.set_index("key"); okeys = list(sd.key)   # same order as the per-indicator rows below
 # preload each indicator's own series so each cell hover shows THAT period's actual value (not the latest)
 series = {k: pd.read_csv(D("takeoff", f"{k}.csv")).assign(date=lambda x: pd.to_datetime(x.date)).sort_values("date") for k in okeys}
 Z, HOV, ylab = [], [], []
