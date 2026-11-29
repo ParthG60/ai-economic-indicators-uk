@@ -144,6 +144,27 @@ else:
     print("  OPN sentiment: curated fallback (live release unavailable)")
 opn.to_csv(os.path.join(DATA,"opn_individual_sentiment.csv"), index=False)
 
+# ---------------------------------------------------------------- 2b(ii). INDIVIDUAL OPINION: ONS OPN benefits-vs-risks
+# The same OPN AI module also asks a sharper, three-way question: "Which statement best reflects
+# your views about the benefits and risks of AI?" — more benefits / equal / more risks (Table 8).
+# This moves where the vague "will AI benefit me?" tracker does not: the more-risks share climbed
+# from ~26% (2023) to 38% (Jun 2026). The GB-live three-way opinion series.
+# Source: ONS "Public opinions and social trends, GB: artificial intelligence", Nov 2023-Jun 2026.
+opn_br = pd.DataFrame({
+    "date": ["2023-11","2024-01","2024-03","2024-06","2024-08","2024-11","2026-06"],
+    "benefits_pct": [16, 15, 14, 15, 15, 13, 13],
+    "equal_pct":    [46, 51, 49, 44, 50, 43, 43],
+    "risks_pct":    [26, 22, 25, 29, 25, 38, 38],
+})
+opn_br_live = _live(sources.opn_ai_benefits_risks)
+if opn_br_live is not None and len(opn_br_live):
+    opn_br = opn_br_live
+    print(f"  OPN benefits/risks: LIVE (ONS Table 8) — {len(opn_br)} points, latest "
+          f"{opn_br.date.iloc[-1]} = {opn_br.benefits_pct.iloc[-1]}/{opn_br.equal_pct.iloc[-1]}/{opn_br.risks_pct.iloc[-1]}")
+else:
+    print("  OPN benefits/risks: curated fallback (live release unavailable)")
+opn_br.to_csv(os.path.join(DATA,"opn_benefits_risks.csv"), index=False)
+
 # ---------------------------------------------------------------- 2c. GOLD-STANDARD SURVEY PANEL
 # A tight comparison of the few UK sources with a large, regularly-updated, weighted sample:
 #   - ONS BICS: official fortnightly census-based business survey (~10k firms), 10+ employees.

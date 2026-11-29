@@ -272,6 +272,35 @@ def opn_ai_sentiment():
     return (pd.DataFrame(recs).drop_duplicates("date", keep="last")
             .sort_values("date").reset_index(drop=True))
 
+def opn_ai_benefits_risks():
+    """ONS OPN AI module Table 8: % GB adults by view on the benefits vs risks of AI
+    (Nov 2023 onward). Returns tidy [date (YYYY-MM), benefits_pct, equal_pct, risks_pct]."""
+    html = requests.get(OPN_AI_PAGE, headers=HDRS, timeout=60).text
+    xlsxs = [x for x in re.findall(r'href="(/file\?uri=[^"]*\.xlsx)"', html)
+             if "artificialintelligence" in x.lower() or "publicawareness" in x.lower()]
+    if not xlsxs:
+        raise RuntimeError("no OPN AI xlsx found")
+    raw = fetch_bytes("https://www.ons.gov.uk" + xlsxs[0], "opn_ai.xlsx")   # newest listed first
+    wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    recs = []
+    for row in wb["Table_8"].iter_rows(values_only=True):
+        if not row or row[0] is None or row[1] is None:
+            continue
+        m = re.search(r"([A-Za-z]+)\s+(20\d{2})", str(row[0]))
+        if not (m and m.group(1).lower() in _MONTHS):
+            continue
+        # columns: [q, benefits %, ...LCL/UCL, equal %, ...LCL/UCL, risks %, ...LCL/UCL, dk %, ...]
+        try:
+            benefits, equal, risks = int(row[1]), int(row[4]), int(row[7])
+        except (TypeError, ValueError):
+            continue
+        recs.append({"date": f"{m.group(2)}-{_MONTHS[m.group(1).lower()]}",
+                     "benefits_pct": benefits, "equal_pct": equal, "risks_pct": risks})
+    if not recs:
+        raise RuntimeError("OPN Table 8 parse found no rows")
+    return (pd.DataFrame(recs).drop_duplicates("date", keep="last")
+            .sort_values("date").reset_index(drop=True))
+
 # ---- ONS BICS raw wave workbook: AI usage time series (by size band, WTD) ----
 # The ONS analytical article ("AI in UK businesses") trails the raw BICS waves: the article's
 # Figure 1 still ends at wave 159, but the raw workbook for wave 165 (Sep-Oct 2026) is already
