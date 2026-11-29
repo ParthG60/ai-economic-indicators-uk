@@ -130,6 +130,9 @@ f2 = go.Figure()
 f2.add_scatter(x=yougov.d, y=yougov.pessimistic_pct, name="Pessimistic",
                mode="lines+markers", line=dict(color=ORANGE, width=2.8),
                hovertemplate="Pessimistic: %{y:.0f}%<extra></extra>")
+f2.add_scatter(x=yougov.d, y=yougov.neutral_pct, name="Neither / don’t know",
+               mode="lines+markers", line=dict(color="#9aa7b1", width=2.2, dash="dot"),
+               hovertemplate="Neither / don’t know: %{y:.0f}%<extra></extra>")
 f2.add_scatter(x=yougov.d, y=yougov.optimistic_pct, name="Optimistic",
                mode="lines+markers", line=dict(color=BLUE, width=2.8),
                hovertemplate="Optimistic: %{y:.0f}%<extra></extra>")
@@ -213,7 +216,8 @@ adoption_charts = (
           "Adoption tracked across both firms and people on a unified timeline. Business use (ONS BICS, 10+ employees) rose from 12% in late 2023 to 37% by late 2026; adult use (Ofcom) climbed to 54%.")
     + chart(f2, "Public opinion: Britons are turning against AI",
             "YouGov GB tracker: pessimism about AI’s overall impact has climbed from 34% in 2024 to 52% "
-            "by late 2026, while optimism stays flat near 19% — the clearest public-opinion shift available.")
+            "by late 2026, while optimism stays flat near 19%. The shrinking “neither / don’t know” share "
+            "(47% → 29%) shows people are making up their minds — mostly against.")
     + chart(f2b, "What firms expect: AI’s coming impact on productivity and jobs",
             "Bank of England Decision Maker Panel (~2.5k UK CFOs/CEOs). Asked what AI will do over the next "
             "three years, firms expect a rising productivity gain (+1.5% → +2.6%) and a steady, small fall in "

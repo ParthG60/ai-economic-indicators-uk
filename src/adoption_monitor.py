@@ -171,10 +171,13 @@ opn_br.to_csv(os.path.join(DATA,"opn_benefits_risks.csv"), index=False)
 # that artificial intelligence will have overall?" (~2,000 GB adults, weighted). Pessimism climbs from
 # 34% (2024) to 52% (Sep 2026) while optimism stays flat near 19% — the clearest public-opinion signal
 # available for GB. Curated: YouGov publishes these as articles/chart data, not a machine-readable feed.
+# The question also has a "neither/don't know" bucket, so optimistic + pessimistic is under 100%;
+# `neutral_pct` (neither + don't know) makes the three shares add to 100.
 # Sources: YouGov GB (May 2023, Oct 2023, Feb 2024, Sep 2026).
 yougov = pd.DataFrame({
     "date": ["2023-05", "2023-10", "2024-02", "2026-09"],
     "optimistic_pct":  [19, 18, 22, 19],
+    "neutral_pct":     [47, 47, 44, 29],   # neither optimistic nor pessimistic + don't know
     "pessimistic_pct": [35, 35, 34, 52],
 })
 yougov.to_csv(os.path.join(DATA,"yougov_ai_optimism.csv"), index=False)
