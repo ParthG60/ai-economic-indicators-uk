@@ -218,9 +218,31 @@ dmp_exp.to_csv(os.path.join(DATA,"dmp_ai_expectations.csv"), index=False)
 # The Anthropic Economic Index (release 2026-06-26) measures Claude usage by geography. Unlike
 # OpenAI Signals (a long monthly UK series), Anthropic publishes only two monthly snapshots
 # (Apr + May 2026), so a UK-over-time line is impossible. Instead we chart the cross-country
-# distribution of usage_per_capita_index (Claude usage per adult, indexed to the world average,
-# across 121 countries) as a curve, highlighting where the UK sits.
-# Source: data/release-2026-06-26.zip (Anthropic Economic Index, May 2026), geo_level=country.
+# relationship Anthropic itself highlights: GDP per capita (x) vs Claude usage per adult (y),
+# across 121 countries, with the UK highlighted.
+# Usage source: data/release-2026-06-26.zip (Anthropic Economic Index, May 2026), geo_level=country.
+# GDP source: World Bank NY.GDP.PCAP.CD (GDP per capita, current US$), latest year (2025), fetched
+# 2026-11; Taiwan added from IMF WEO (World Bank does not report it). Join is by ISO-3 code.
+_GDP_PC = {
+    "AGO": 3236, "ALB": 12998, "ARE": 50274, "ARG": 14898, "ARM": 9474, "AUS": 63864, "AUT": 55119,
+    "AZE": 7156, "BEL": 50662, "BEN": 1485, "BFA": 924, "BGD": 2639, "BGR": 17069, "BHR": 28663,
+    "BIH": 8425, "BOL": 3986, "BRA": 9886, "BWA": 7466, "CAN": 53372, "CHE": 99995, "CHL": 16454,
+    "CIV": 2665, "CMR": 1721, "COG": 2474, "COL": 7979, "CRI": 17428, "CYP": 38952, "CZE": 30427,
+    "DEU": 54302, "DNK": 68898, "DOM": 11176, "DZA": 5163, "ECU": 6539, "EGY": 3450, "ESP": 33909,
+    "EST": 31386, "FIN": 52732, "FRA": 46103, "GBR": 57602, "GEO": 8138, "GHA": 2231, "GRC": 23304,
+    "GTM": 6072, "HND": 3252, "HRV": 23086, "HTI": 1624, "HUN": 23286, "IDN": 4960, "IND": 2481,
+    "IRL": 106059, "IRQ": 6073, "ISL": 84666, "ISR": 53372, "ITA": 39603, "JAM": 7020, "JOR": 4603,
+    "JPN": 33834, "KAZ": 13897, "KEN": 1947, "KGZ": 1881, "KHM": 2930, "KOR": 33121, "KWT": 32215,
+    "LBN": 4136, "LKA": 3830, "LTU": 27835, "LUX": 130377, "LVA": 23370, "MAR": 3846, "MDA": 7398,
+    "MDG": 497, "MEX": 14279, "MKD": 8223, "MLT": 38208, "MNG": 6121, "MOZ": 654, "MUS": 12523,
+    "MYS": 12509, "NAM": 4412, "NGA": 1671, "NLD": 66960, "NOR": 89158, "NPL": 1340, "NZL": 48531,
+    "OMN": 20928, "PAK": 1547, "PAN": 19573, "PER": 8453, "PHL": 3872, "POL": 22393, "PRI": 35209,
+    "PRT": 27382, "PRY": 6065, "PSE": 3218, "QAT": 81763, "ROU": 20137, "RWA": 972, "SAU": 32495,
+    "SEN": 1732, "SGP": 92883, "SLV": 5721, "SRB": 11454, "SVK": 25332, "SVN": 34144, "SWE": 56749,
+    "TGO": 1003, "THA": 7171, "TTO": 17140, "TUN": 4188, "TUR": 15224, "TWN": 34400, "TZA": 1130,
+    "UGA": 1081, "UKR": 5505, "URY": 22368, "USA": 90027, "UZB": 3321, "VNM": 4766, "ZAF": 6075,
+    "ZMB": 1446, "ZWE": 2236,
+}
 def _anthropic_percapita():
     import zipfile
     zp = os.path.join(os.path.dirname(DATA), "release-2026-06-26.zip")
@@ -240,12 +262,14 @@ def _anthropic_percapita():
         return None
     df = pd.concat(rows).dropna().sort_values("value", ascending=False).reset_index(drop=True)
     df["rank"] = df.index + 1
+    df["gdp_pc"] = df.geo_id.map(_GDP_PC)
     return df
 _anth_pc = _anthropic_percapita()
 if _anth_pc is not None:
     _anth_pc.to_csv(os.path.join(DATA, "anthropic_usage_percapita.csv"), index=False)
     _uk = _anth_pc[_anth_pc.geo_id == "GBR"]
-    print(f"  Anthropic per-capita: {len(_anth_pc)} countries; UK rank "
+    _n_gdp = int(_anth_pc.gdp_pc.notna().sum())
+    print(f"  Anthropic per-capita: {len(_anth_pc)} countries; GDP joined for {_n_gdp}; UK rank "
           f"{int(_uk['rank'].iloc[0])}/{len(_anth_pc)} (index {_uk.value.iloc[0]:.2f})")
 else:
     print("  Anthropic per-capita: release zip not found — skipped")

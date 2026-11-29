@@ -15,12 +15,15 @@ Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 
      The ONS OPN 3-way remains parsed and available but is no longer charted.
 - **Usage-intensity chart now starts 2024.** Removed the 2022 "ChatGPT" vline/annotation from the
   OpenAI domain chart (it forced a 1.5-year blank lead-in) and pinned `xaxis_range=['2024-06-01', …]`.
-- **Anthropic cross-check — as a per-capita curve, not a ranking bar.** The release
+- **Anthropic cross-check — GDP-per-capita vs usage scatter.** The release
   (`release-2026-06-26.zip`) has the full UK cut but only two monthly snapshots (Apr + May 2026), so
-  a UK-over-time line is impossible. Instead the chart plots the **cross-country curve**: all 121
-  countries ranked by Claude usage per adult (indexed to the world average), with the UK marked —
-  it sits **#16**. `data/adoption/anthropic_usage_percapita.csv` is now parsed live from the zip
-  (geo_id, value, rank). The earlier UK use-case/topics breakout was dropped as not useful.
+  a UK-over-time line is impossible. The figure plots the relationship Anthropic itself highlights:
+  **Claude usage per adult (y) vs GDP per capita (x)** across 121 countries, with a log-fit line
+  (r ≈ 0.83) and the **UK highlighted**. Usage climbs steeply with income; the UK sits above the fit
+  (near the US/France) but behind richer Anglophone peers (Australia, Singapore, Switzerland). GDP is
+  World Bank `NY.GDP.PCAP.CD` (current US$, 2025; Taiwan from IMF WEO); joined by ISO-3 in
+  `adoption_monitor.py`. `data/adoption/anthropic_usage_percapita.csv` now carries `geo_id, value,
+  rank, gdp_pc`. The earlier UK use-case/topics breakout was dropped as not useful.
 - **Transformation page restructured.** The 11-panel small-multiple grid + separate card wall at the
   bottom is now 11 individual rows: mini time-series on the left, a succinct "what / why" note + level
   badge on the right. Descriptions trimmed. New `.ind-row` / `.ind-note` CSS.

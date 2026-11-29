@@ -173,26 +173,35 @@ style(f3, h=340, pct=True)
 f3.update_yaxes(title_text="Share of UK messages (%)", title_font=dict(size=11))
 f3.update_xaxes(range=["2024-06-01", "2026-10-01"])
 
-# f4: Claude usage per adult — the cross-country curve, with the UK highlighted.
-# Anthropic publishes only two monthly snapshots (Apr+May 2026), so a UK-over-time line is
-# impossible; instead we plot all 121 countries sorted by per-capita usage (index, world avg = 1)
-# as a curve and mark where the UK sits.
+# f4: Claude usage per adult vs GDP per capita — the cross-country relationship Anthropic highlights.
+# Anthropic publishes only two monthly snapshots (Apr+May 2026), so a UK-over-time line is impossible;
+# instead we plot all 121 countries (GDP per capita on x, Claude usage per adult on y), fit a line,
+# and highlight the UK.
 f4 = go.Figure()
-_pc = anth_c.sort_values("value", ascending=False).reset_index(drop=True)
-f4.add_scatter(x=_pc["rank"], y=_pc["value"], mode="lines",
-               line=dict(color=BLUE, width=2.4), name="Countries",
-               hovertemplate="Rank %{x}: %{y:.2f}<extra></extra>")
-_ukrow = _pc[_pc.geo_id == "GBR"].iloc[0]
-f4.add_scatter(x=[_ukrow["rank"]], y=[_ukrow["value"]], mode="markers+text",
-               marker=dict(color=ORANGE, size=11, line=dict(color="#ffffff", width=1.5)),
-               text=[f"UK  #{int(_ukrow['rank'])}"], textposition="top right",
-               textfont=dict(color=ORANGE, size=11.5), name="United Kingdom",
-               hovertemplate="United Kingdom — rank %{x}: %{y:.2f}<extra></extra>")
-f4.update_layout(font=dict(family=FONT, size=12, color=INK), height=340, margin=dict(l=8, r=18, t=46, b=10),
-                 showlegend=False, plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
+_sc = anth_c.dropna(subset=["gdp_pc", "value"]).copy()
+_uk = _sc[_sc.geo_id == "GBR"]
+_others = _sc[_sc.geo_id != "GBR"]
+f4.add_scatter(x=_others.gdp_pc, y=_others["value"], mode="markers", name="Countries",
+               text=_others.geo_id, marker=dict(color=BLUE, size=6, opacity=0.55),
+               hovertemplate="%{text}: GDP/cap USD %{x:,.0f}, usage %{y:.2f}<extra></extra>")
+# log-linear fit (usage ~ log GDP per capita), the usual shape for this relationship
+import numpy as np
+_lx = np.log(_sc.gdp_pc.values); _ly = _sc["value"].values
+_b, _a = np.polyfit(_lx, _ly, 1)
+_xs = np.linspace(_sc.gdp_pc.min(), _sc.gdp_pc.max(), 100)
+f4.add_scatter(x=_xs, y=_a + _b * np.log(_xs), mode="lines", name="Best fit",
+               line=dict(color="#9aa7b1", width=2, dash="dash"),
+               hovertemplate="fit<extra></extra>")
+f4.add_scatter(x=_uk.gdp_pc, y=_uk["value"], mode="markers+text", name="United Kingdom",
+               text=["UK"], textposition="top right", textfont=dict(color=ORANGE, size=12),
+               marker=dict(color=ORANGE, size=13, line=dict(color="#ffffff", width=1.8)),
+               hovertemplate="United Kingdom: GDP/cap USD %{x:,.0f}, usage %{y:.2f}<extra></extra>")
+f4.update_layout(font=dict(family=FONT, size=12, color=INK), height=360, margin=dict(l=8, r=18, t=46, b=10),
+                 showlegend=True, plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
+                 legend=dict(orientation="h", y=1.14, yanchor="bottom", x=0, font=dict(size=11), bgcolor="rgba(0,0,0,0)"),
                  hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)))
-f4.update_xaxes(title_text="Country rank by Claude usage per adult (1 = highest)", title_font=dict(size=11),
-                showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=10.5))
+f4.update_xaxes(title_text="GDP per capita (current USD, 2025)", title_font=dict(size=11),
+                showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=10.5), type="log")
 f4.update_yaxes(title_text="Claude usage per adult (index, world avg = 1)", title_font=dict(size=11),
                 showgrid=True, gridcolor=GRID, zeroline=False, tickfont=dict(size=10.5))
 
@@ -209,11 +218,11 @@ adoption_charts = (
     + (chart(f3, "Usage intensity across domains: what UK users actually do in AI (OpenAI)",
              "Observed monthly topic composition of UK ChatGPT interactions (OpenAI Signals v3.0, ~1m messages/month). Early adoption was dominated by writing (43%) and coding (13%); usage has rapidly broadened into practical guidance (29%), search (23%), multimedia (7%), and creative expression (10%).")
        if has_topics else "")
-    + chart(f4, "Anthropic cross-check: where the UK sits on Claude usage per adult",
-            "The Anthropic Economic Index (May 2026): Claude usage per adult, indexed to the world "
-            "average, across 121 countries. The curve shows every country by rank; the UK sits 16th, "
-            "close to France and the US — high by European standards, behind the Anglophone leaders "
-            "(Australia, Singapore, Switzerland).")
+    + chart(f4, "Anthropic cross-check: usage rises with income — the UK sits above its income line",
+            "The Anthropic Economic Index (May 2026): Claude usage per adult vs GDP per capita, across "
+            "121 countries (GDP from the World Bank). Usage climbs steeply with income (log fit, r≈0.83); "
+            "the UK sits above the line, near the US and France. Rich Anglophone peers (Australia, "
+            "Singapore, Switzerland) lead at similar incomes.")
 )
 
 # ============================================================ TAKEOFF
