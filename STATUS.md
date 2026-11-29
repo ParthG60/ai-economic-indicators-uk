@@ -3,30 +3,29 @@
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
 
 ## 2026-11-29 — Adoption opinion switch + Anthropic cross-check; transformation desc alongside charts
-- **Public opinion figure reworked (2-panel).** The ONS OPN "benefits vs risks" three-way barely moved
+- **Public opinion figure reworked.** The ONS OPN "benefits vs risks" three-way barely moved
   year-to-year, so it read as a flat, uninformative line. Fixed two ways:
   1. **Parser bug:** `opn_ai_benefits_risks()` collapsed fortnightly OPN waves onto one date
      (`drop_duplicates`). Now it keys on the *last* month in each fieldwork range, keeping all 11
      waves (Apr–Jul 2024 fortnightly prints preserved).
-  2. **Added the YouGov GB tracker** as the primary opinion signal: *"optimistic or pessimistic about
-     the impact AI will have overall?"* Pessimism climbs **34% (2024) → 52% (Sep 2026)** while optimism
-     stays flat near 19% — the sharpest GB public-opinion move available. New
-     `data/adoption/yougov_ai_optimism.csv` (4 waves: May 2023, Oct 2023, Feb 2024, Sep 2026; YouGov
-     has no 2025 point for this exact wording). OPN 3-way kept as the regular official panel.
+  2. **Switched the chart to the YouGov GB tracker** (single panel): *"optimistic or pessimistic
+     about the impact AI will have overall?"* Pessimism climbs **34% (2024) → 52% (Sep 2026)** while
+     optimism stays flat near 19% — the sharpest GB public-opinion move available. New
+     `data/adoption/yougov_ai_optimism.csv` (4 waves; YouGov has no 2025 point for this wording).
+     The ONS OPN 3-way remains parsed and available but is no longer charted.
 - **Usage-intensity chart now starts 2024.** Removed the 2022 "ChatGPT" vline/annotation from the
   OpenAI domain chart (it forced a 1.5-year blank lead-in) and pinned `xaxis_range=['2024-06-01', …]`.
-- **New Anthropic cross-check (from `data/release-2026-06-26.zip`).** The release has the full UK cut
-  (12,125 GBR rows) but only two monthly snapshots (Apr + May 2026), so it can't be a long monthly
-  series like OpenAI. Two new figures instead:
-  1. **Country per-capita** — Claude usage per adult across the top 20 countries (UK ~#16, near France
-     and the US). `data/adoption/anthropic_usage_percapita.csv`.
-  2. **UK profile** — work vs personal vs coursework share, and the top request topics.
-     `data/adoption/anthropic_uk_profile.csv`.
+- **Anthropic cross-check — as a per-capita curve, not a ranking bar.** The release
+  (`release-2026-06-26.zip`) has the full UK cut but only two monthly snapshots (Apr + May 2026), so
+  a UK-over-time line is impossible. Instead the chart plots the **cross-country curve**: all 121
+  countries ranked by Claude usage per adult (indexed to the world average), with the UK marked —
+  it sits **#16**. `data/adoption/anthropic_usage_percapita.csv` is now parsed live from the zip
+  (geo_id, value, rank). The earlier UK use-case/topics breakout was dropped as not useful.
 - **Transformation page restructured.** The 11-panel small-multiple grid + separate card wall at the
   bottom is now 11 individual rows: mini time-series on the left, a succinct "what / why" note + level
   badge on the right. Descriptions trimmed. New `.ind-row` / `.ind-note` CSS.
-- **Adoption page now 6 figures:** diffusion, public opinion (2-panel), firm expectations, OpenAI usage,
-  Anthropic country, Anthropic UK profile. All 4 pages div-balanced.
+- **Adoption page now 5 figures:** diffusion, public opinion (YouGov), firm expectations, OpenAI usage,
+  Anthropic per-capita curve. All 4 pages div-balanced.
 
 ## 2026-11-29 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (10/11 steps ok). Audit table in `data/refresh_status.csv`.

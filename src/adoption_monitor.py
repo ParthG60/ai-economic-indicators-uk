@@ -217,32 +217,38 @@ dmp_exp.to_csv(os.path.join(DATA,"dmp_ai_expectations.csv"), index=False)
 # ---------------------------------------------------------------- 2c(iii). ANTHROPIC ECONOMIC INDEX
 # The Anthropic Economic Index (release 2026-06-26) measures Claude usage by geography. Unlike
 # OpenAI Signals (a long monthly UK series), Anthropic publishes only two monthly snapshots
-# (Apr + May 2026) but with a rich cross-country cross-section. Two UK-relevant cuts:
-#   (a) usage_per_capita_index — Claude usage per adult, indexed, across 121 countries (UK ~#16).
-#   (b) the personality of UK usage: work vs personal vs coursework share, and augmentation
-#       (collaborating with Claude) vs automation (delegating) share.
-# Source: data/release-2026-06-26.zip (Anthropic Economic Index, May 2026), geo=GBR.
-anthropic_country = pd.DataFrame({
-    "country": ["Australia", "Singapore", "Switzerland", "Luxembourg", "New Zealand",
-                "Canada", "Norway", "Iceland", "Malta", "France",
-                "Netherlands", "United States", "Belgium", "South Korea", "Denmark",
-                "United Kingdom", "Portugal", "Ireland", "Estonia", "Cyprus"],
-    "index":   [6.40, 5.81, 5.02, 4.85, 4.84, 4.13, 4.04, 4.02, 4.00, 3.97,
-                3.90, 3.87, 3.80, 3.78, 3.57, 3.35, 3.32, 3.23, 3.21, 3.08],
-})
-anthropic_country.to_csv(os.path.join(DATA,"anthropic_usage_percapita.csv"), index=False)
-
-anthropic_uk = pd.DataFrame({
-    "cut":   ["Work", "Personal", "Coursework",
-              "Augmentation (collaborate)", "Automation (delegate)",
-              "Content & copywriting", "Education & learning", "Research & intelligence",
-              "Hobbies & lifestyle", "Software development"],
-    "group": ["Use case", "Use case", "Use case",
-              "Collaboration", "Collaboration",
-              "Top topic", "Top topic", "Top topic", "Top topic", "Top topic"],
-    "pct":   [39.0, 43.5, 17.5, 55.2, 44.8, 21.5, 15.1, 12.3, 11.1, 8.2],
-})
-anthropic_uk.to_csv(os.path.join(DATA,"anthropic_uk_profile.csv"), index=False)
+# (Apr + May 2026), so a UK-over-time line is impossible. Instead we chart the cross-country
+# distribution of usage_per_capita_index (Claude usage per adult, indexed to the world average,
+# across 121 countries) as a curve, highlighting where the UK sits.
+# Source: data/release-2026-06-26.zip (Anthropic Economic Index, May 2026), geo_level=country.
+def _anthropic_percapita():
+    import zipfile
+    zp = os.path.join(os.path.dirname(DATA), "release-2026-06-26.zip")
+    if not os.path.exists(zp):
+        zp = os.path.join(DATA, "release-2026-06-26.zip")
+    rows = []
+    with zipfile.ZipFile(zp) as z:
+        with z.open("aei_claude_ai_2026-06-26.csv") as f:
+            for chunk in pd.read_csv(f, chunksize=200000):
+                sub = chunk[(chunk["category_name"] == "overall")
+                            & (chunk["metric_id"] == "usage_per_capita_index")
+                            & (chunk["geo_level"] == "country")
+                            & (chunk["date_start"] == "2026-05-01")]
+                if len(sub):
+                    rows.append(sub[["geo_id", "value"]])
+    if not rows:
+        return None
+    df = pd.concat(rows).dropna().sort_values("value", ascending=False).reset_index(drop=True)
+    df["rank"] = df.index + 1
+    return df
+_anth_pc = _anthropic_percapita()
+if _anth_pc is not None:
+    _anth_pc.to_csv(os.path.join(DATA, "anthropic_usage_percapita.csv"), index=False)
+    _uk = _anth_pc[_anth_pc.geo_id == "GBR"]
+    print(f"  Anthropic per-capita: {len(_anth_pc)} countries; UK rank "
+          f"{int(_uk['rank'].iloc[0])}/{len(_anth_pc)} (index {_uk.value.iloc[0]:.2f})")
+else:
+    print("  Anthropic per-capita: release zip not found — skipped")
 
 # ---------------------------------------------------------------- 2d. ENTERPRISE SPEND (Stripe UK)
 # The Stripe AI Index (Ernie Tedeschi, Stripe Economics, Nov 2026) tracks weekly pay-ins volume for

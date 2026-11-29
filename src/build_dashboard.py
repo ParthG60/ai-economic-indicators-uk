@@ -91,7 +91,6 @@ opnbr = pd.read_csv(D("adoption", "opn_benefits_risks.csv")); opnbr["d"] = pd.to
 yougov = pd.read_csv(D("adoption", "yougov_ai_optimism.csv")); yougov["d"] = pd.to_datetime(yougov.date + "-01")
 dmp = pd.read_csv(D("adoption", "dmp_ai_expectations.csv"))
 anth_c = pd.read_csv(D("adoption", "anthropic_usage_percapita.csv"))
-anth_u = pd.read_csv(D("adoption", "anthropic_uk_profile.csv"))
 sec = pd.read_csv(D("adoption", "bics_firm_adoption_by_sector.csv"))
 xc = pd.read_csv(D("adoption", "crosscountry_firm_adoption.csv"))
 ukr = xc[xc.country == "United Kingdom"].iloc[0]
@@ -126,34 +125,16 @@ f1.add_scatter(x=io_.d, y=io_.ofcom_adults_used_ai_pct, name="Adults who have us
 chatgpt_line(f1)
 style(f1, pct=True)
 
-# f2: Public opinion — two panels. Left: YouGov GB optimism vs pessimism (the sharper, moving
-# signal). Right: ONS OPN three-way benefits-vs-risks (the regular official series).
-f2 = make_subplots(rows=1, cols=2, horizontal_spacing=0.11,
-                   subplot_titles=["YouGov: optimistic vs pessimistic (GB)",
-                                   "ONS OPN: benefits vs risks (3-way, GB)"])
+# f2: Public opinion — YouGov GB optimism vs pessimism (the sharper, moving signal)
+f2 = go.Figure()
 f2.add_scatter(x=yougov.d, y=yougov.pessimistic_pct, name="Pessimistic",
                mode="lines+markers", line=dict(color=ORANGE, width=2.8),
-               hovertemplate="Pessimistic: %{y:.0f}%<extra></extra>", row=1, col=1)
+               hovertemplate="Pessimistic: %{y:.0f}%<extra></extra>")
 f2.add_scatter(x=yougov.d, y=yougov.optimistic_pct, name="Optimistic",
                mode="lines+markers", line=dict(color=BLUE, width=2.8),
-               hovertemplate="Optimistic: %{y:.0f}%<extra></extra>", row=1, col=1)
-f2.add_scatter(x=opnbr.d, y=opnbr.risks_pct, name="More risks", showlegend=False,
-               mode="lines+markers", line=dict(color=ORANGE, width=2.4),
-               hovertemplate="More risks: %{y:.0f}%<extra></extra>", row=1, col=2)
-f2.add_scatter(x=opnbr.d, y=opnbr.equal_pct, name="Equal", showlegend=False,
-               mode="lines+markers", line=dict(color="#9aa7b1", width=2),
-               hovertemplate="Equal: %{y:.0f}%<extra></extra>", row=1, col=2)
-f2.add_scatter(x=opnbr.d, y=opnbr.benefits_pct, name="More benefits", showlegend=False,
-               mode="lines+markers", line=dict(color=BLUE, width=2.4),
-               hovertemplate="More benefits: %{y:.0f}%<extra></extra>", row=1, col=2)
-f2.update_layout(font=dict(family=FONT, size=12, color=INK), height=340, margin=dict(l=8, r=14, t=40, b=8),
-                 hovermode="x unified", plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
-                 hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)),
-                 legend=dict(orientation="h", y=1.16, yanchor="bottom", x=0, font=dict(size=11), bgcolor="rgba(0,0,0,0)"))
-f2.update_xaxes(showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=10.5))
-f2.update_yaxes(showgrid=True, gridcolor=GRID, ticksuffix="%", tickfont=dict(size=10.5), range=[0, 60])
-for a in f2.layout.annotations:
-    a.font.size = 11.5; a.font.color = MUTED; a.xanchor = "left"
+               hovertemplate="Optimistic: %{y:.0f}%<extra></extra>")
+style(f2, pct=True)
+f2.update_yaxes(title_text="Share of GB adults (%)", title_font=dict(size=11), range=[0, 60])
 
 # f2b: What firms expect AI to do — BoE Decision Maker Panel (expected 3-yr impact)
 f2b = go.Figure()
@@ -192,46 +173,35 @@ style(f3, h=340, pct=True)
 f3.update_yaxes(title_text="Share of UK messages (%)", title_font=dict(size=11))
 f3.update_xaxes(range=["2024-06-01", "2026-10-01"])
 
-# f4: Claude usage per adult, by country (Anthropic Economic Index, May 2026 snapshot)
-# A cross-country cross-section makes sense here because Anthropic publishes only two monthly
-# snapshots (Apr+May 2026) — not a long UK monthly series. Horizontal bars, sorted.
+# f4: Claude usage per adult — the cross-country curve, with the UK highlighted.
+# Anthropic publishes only two monthly snapshots (Apr+May 2026), so a UK-over-time line is
+# impossible; instead we plot all 121 countries sorted by per-capita usage (index, world avg = 1)
+# as a curve and mark where the UK sits.
 f4 = go.Figure()
-_f4 = anth_c.sort_values("index")
-_cols = [ORANGE if c == "United Kingdom" else BLUE for c in _f4.country]
-f4.add_bar(x=_f4["index"], y=_f4.country, orientation="h", marker_color=_cols,
-           text=[f"{v:.2f}" for v in _f4["index"]], textposition="outside",
-           hovertemplate="%{y}: %{x:.2f}<extra></extra>")
-style(f4, h=440, unified=False, legend=False)
-f4.update_xaxes(title_text="Claude usage per adult (index, 1 = world average)", title_font=dict(size=11))
-f4.update_yaxes(showgrid=False)
-
-# f5: What UK Claude usage looks like — use case, collaboration mode, top topics (May 2026)
-f5 = make_subplots(rows=1, cols=2, horizontal_spacing=0.16,
-                   subplot_titles=["Work vs personal vs coursework", "Top request topics"])
-_uc = anth_u[anth_u.group == "Use case"]
-f5.add_bar(x=_uc.pct, y=_uc.cut, orientation="h", marker_color=[BLUE, ACCENT, MUTED],
-           text=[f"{v:.0f}%" for v in _uc.pct], textposition="outside", showlegend=False,
-           hovertemplate="%{y}: %{x:.1f}%<extra></extra>", row=1, col=1)
-_tp = anth_u[anth_u.group == "Top topic"]
-f5.add_bar(x=_tp.pct, y=_tp.cut, orientation="h", marker_color=TEALG,
-           text=[f"{v:.1f}%" for v in _tp.pct], textposition="outside", showlegend=False,
-           hovertemplate="%{y}: %{x:.1f}%<extra></extra>", row=1, col=2)
-f5.update_layout(font=dict(family=FONT, size=11, color=INK), height=280, margin=dict(l=8, r=40, t=30, b=8),
-                 plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
+_pc = anth_c.sort_values("value", ascending=False).reset_index(drop=True)
+f4.add_scatter(x=_pc["rank"], y=_pc["value"], mode="lines",
+               line=dict(color=BLUE, width=2.4), name="Countries",
+               hovertemplate="Rank %{x}: %{y:.2f}<extra></extra>")
+_ukrow = _pc[_pc.geo_id == "GBR"].iloc[0]
+f4.add_scatter(x=[_ukrow["rank"]], y=[_ukrow["value"]], mode="markers+text",
+               marker=dict(color=ORANGE, size=11, line=dict(color="#ffffff", width=1.5)),
+               text=[f"UK  #{int(_ukrow['rank'])}"], textposition="top right",
+               textfont=dict(color=ORANGE, size=11.5), name="United Kingdom",
+               hovertemplate="United Kingdom — rank %{x}: %{y:.2f}<extra></extra>")
+f4.update_layout(font=dict(family=FONT, size=12, color=INK), height=340, margin=dict(l=8, r=18, t=46, b=10),
+                 showlegend=False, plot_bgcolor=SURFACE, paper_bgcolor=SURFACE,
                  hoverlabel=dict(bgcolor="#ffffff", bordercolor=RULE, font=dict(family=FONT, size=12, color=INK)))
-f5.update_xaxes(showgrid=True, gridcolor=GRID, showline=False, ticks="", tickfont=dict(size=10))
-f5.update_yaxes(showgrid=False, tickfont=dict(size=10.5), automargin=True)
-for a in f5.layout.annotations:
-    a.font.size = 11; a.font.color = MUTED; a.xanchor = "left"
+f4.update_xaxes(title_text="Country rank by Claude usage per adult (1 = highest)", title_font=dict(size=11),
+                showgrid=False, showline=True, linecolor=LINE, tickfont=dict(size=10.5))
+f4.update_yaxes(title_text="Claude usage per adult (index, world avg = 1)", title_font=dict(size=11),
+                showgrid=True, gridcolor=GRID, zeroline=False, tickfont=dict(size=10.5))
 
 adoption_charts = (
     chart(f1, "Diffusion: share of UK businesses and population using AI",
           "Adoption tracked across both firms and people on a unified timeline. Business use (ONS BICS, 10+ employees) rose from 12% in late 2023 to 37% by late 2026; adult use (Ofcom) climbed to 54%.")
     + chart(f2, "Public opinion: Britons are turning against AI",
-            "Two GB trackers. YouGov (left): pessimism about AI’s overall impact has climbed from 34% "
-            "in 2024 to 52% by late 2026, while optimism stays flat near 19% — the clearest public-opinion "
-            "shift available. ONS OPN (right): the three-way balance of benefits vs risks, the regular "
-            "official series.")
+            "YouGov GB tracker: pessimism about AI’s overall impact has climbed from 34% in 2024 to 52% "
+            "by late 2026, while optimism stays flat near 19% — the clearest public-opinion shift available.")
     + chart(f2b, "What firms expect: AI’s coming impact on productivity and jobs",
             "Bank of England Decision Maker Panel (~2.5k UK CFOs/CEOs). Asked what AI will do over the next "
             "three years, firms expect a rising productivity gain (+1.5% → +2.6%) and a steady, small fall in "
@@ -239,14 +209,11 @@ adoption_charts = (
     + (chart(f3, "Usage intensity across domains: what UK users actually do in AI (OpenAI)",
              "Observed monthly topic composition of UK ChatGPT interactions (OpenAI Signals v3.0, ~1m messages/month). Early adoption was dominated by writing (43%) and coding (13%); usage has rapidly broadened into practical guidance (29%), search (23%), multimedia (7%), and creative expression (10%).")
        if has_topics else "")
-    + chart(f4, "Anthropic cross-check: Claude usage per adult, by country",
-            "The Anthropic Economic Index (May 2026). Claude usage per adult, indexed to the world "
-            "average. Anglophone and Northern-European countries lead; the UK sits mid-table, close "
-            "to France and the US — higher than most of the EU.")
-    + chart(f5, "What UK Claude usage looks like — use case and top topics",
-            "Same Anthropic snapshot (May 2026). UK usage leans personal (43%) over work (39%), and "
-            "toward collaboration (55%) rather than delegation (45%). Content-writing, education and "
-            "research dominate the request mix.")
+    + chart(f4, "Anthropic cross-check: where the UK sits on Claude usage per adult",
+            "The Anthropic Economic Index (May 2026): Claude usage per adult, indexed to the world "
+            "average, across 121 countries. The curve shows every country by rank; the UK sits 16th, "
+            "close to France and the US — high by European standards, behind the Anglophone leaders "
+            "(Australia, Singapore, Switzerland).")
 )
 
 # ============================================================ TAKEOFF

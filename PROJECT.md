@@ -43,23 +43,22 @@ Three components, from Research Note #1 (June 2026):
    - FLAG the capital share as noisier than the US (North Sea oil, finance, housing) and the
      domestic-capital shares as structurally muted (AI hardware imported).
 
-3. **Adoption Monitor — surveys.** Six figures, each with a credible regular source:
+3. **Adoption Monitor — surveys.** Five figures, each with a credible regular source:
    1. **Diffusion** — ONS BICS firm adoption (10+ employees, quarterly) + Ofcom adult use (annual).
-   2. **Public opinion (2-panel)** — YouGov GB *optimistic-vs-pessimistic* tracker (pessimism 34% in
-      2024 → 52% in Sep 2026; the sharpest GB signal) alongside ONS OPN *benefits-vs-risks* three-way
-      (live, Table 8, the regular official series). Replaced the flat "AI will benefit me" tracker.
+   2. **Public opinion** — YouGov GB *optimistic-vs-pessimistic* tracker (pessimism 34% in 2024 → 52%
+      in Sep 2026; the sharpest GB signal). ONS OPN *benefits-vs-risks* three-way (Table 8) is still
+      parsed and available, but no longer charted — it barely moves year-to-year.
    3. **Firm expectations** — BoE Decision Maker Panel: expected 3-year AI effect on productivity
       vs headcount (~2.5k CFOs/CEOs, quarterly waves).
    4. **Usage intensity** — OpenAI Signals: UK domain topic composition, monthly (Jul 2024 onward).
-   5. **Anthropic cross-check (country)** — Claude usage per adult by country (Anthropic Economic Index,
-      May 2026 snapshot).
-   6. **Anthropic cross-check (UK profile)** — UK work vs personal vs coursework, top request topics.
-      Anthropic publishes only two monthly snapshots (Apr+May 2026), so this is a cross-section, not a
-      time series; it complements, not replaces, the OpenAI monthly line.
+   5. **Anthropic cross-check** — Claude usage per adult across 121 countries (Anthropic Economic
+      Index, May 2026 snapshot), as a ranked curve with the UK highlighted (#16). Anthropic publishes
+      only two monthly snapshots (Apr+May 2026), so this is a cross-section, not a time series; it
+      complements, not replaces, the OpenAI monthly line.
 
    The sporadic, unweighted PR polls (BCC/Atos, Lloyds) and one-off DSIT polls stay excluded. YouGov
-   is now used for the optimism/pessimism *direction* (it moves and is weighted), but it has no 2025
-   point for that exact wording, so ONS OPN remains the regular official spine alongside it.
+   is used for the optimism/pessimism *direction* (it moves and is weighted), but it has no 2025
+   point for that exact wording, so treat the 2024→2026 jump as a two-point read.
 
 ## UK replication strategy (draft — to refine)
 | Stanford input | US source | UK analogue (candidate) |
