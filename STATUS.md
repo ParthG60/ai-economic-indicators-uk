@@ -1,4 +1,8 @@
 # STATUS
+## 2026-11-29 — Automated monthly refresh
+Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (10/11 steps ok). Audit table in `data/refresh_status.csv`.
+**Failed/incomplete steps:** canaries_rti.py (kept last committed data).
+
 ## 2026-11-28 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
 
