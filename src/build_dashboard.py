@@ -182,14 +182,17 @@ _sc = anth_c.dropna(subset=["gdp_pc", "value"]).copy()
 _uk = _sc[_sc.geo_id == "GBR"]
 _others = _sc[_sc.geo_id != "GBR"]
 f4.add_scatter(x=_others.gdp_pc, y=_others["value"], mode="markers", name="Countries",
-               text=_others.geo_id, marker=dict(color=BLUE, size=6, opacity=0.55),
+               text=_others["name"], marker=dict(color=BLUE, size=6, opacity=0.55),
                hovertemplate="%{text}: GDP/cap USD %{x:,.0f}, usage %{y:.2f}<extra></extra>")
-# log-linear fit (usage ~ log GDP per capita), the usual shape for this relationship
+# Quadratic fit in log(GDP) — usage rises steeply then flattens with income. A straight log line bends
+# the wrong way here and dips below zero at very low incomes; the quadratic tracks the curve and stays
+# positive across the observed range.
 import numpy as np
 _lx = np.log(_sc.gdp_pc.values); _ly = _sc["value"].values
-_b, _a = np.polyfit(_lx, _ly, 1)
-_xs = np.linspace(_sc.gdp_pc.min(), _sc.gdp_pc.max(), 100)
-f4.add_scatter(x=_xs, y=_a + _b * np.log(_xs), mode="lines", name="Best fit",
+_q = np.polyfit(_lx, _ly, 2)
+_xs = np.linspace(_sc.gdp_pc.min(), _sc.gdp_pc.max(), 200)
+_ys = np.clip(np.polyval(_q, np.log(_xs)), 0, None)
+f4.add_scatter(x=_xs, y=_ys, mode="lines", name="Best fit",
                line=dict(color="#9aa7b1", width=2, dash="dash"),
                hovertemplate="fit<extra></extra>")
 f4.add_scatter(x=_uk.gdp_pc, y=_uk["value"], mode="markers+text", name="United Kingdom",
@@ -218,11 +221,11 @@ adoption_charts = (
     + (chart(f3, "Usage intensity across domains: what UK users actually do in AI (OpenAI)",
              "Observed monthly topic composition of UK ChatGPT interactions (OpenAI Signals v3.0, ~1m messages/month). Early adoption was dominated by writing (43%) and coding (13%); usage has rapidly broadened into practical guidance (29%), search (23%), multimedia (7%), and creative expression (10%).")
        if has_topics else "")
-    + chart(f4, "Anthropic cross-check: usage rises with income — the UK sits above its income line",
+    + chart(f4, "Anthropic cross-check: usage rises with income — the UK sits on the curve",
             "The Anthropic Economic Index (May 2026): Claude usage per adult vs GDP per capita, across "
-            "121 countries (GDP from the World Bank). Usage climbs steeply with income (log fit, r≈0.83); "
-            "the UK sits above the line, near the US and France. Rich Anglophone peers (Australia, "
-            "Singapore, Switzerland) lead at similar incomes.")
+            "121 countries (GDP from the World Bank). Usage climbs steeply with income then flattens "
+            "(quadratic fit in log income, R²≈0.79). The UK sits on the curve for its income — near the "
+            "US and France, behind richer Anglophone peers (Australia, Singapore, Switzerland).")
 )
 
 # ============================================================ TAKEOFF

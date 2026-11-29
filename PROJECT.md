@@ -52,9 +52,9 @@ Three components, from Research Note #1 (June 2026):
       vs headcount (~2.5k CFOs/CEOs, quarterly waves).
    4. **Usage intensity** — OpenAI Signals: UK domain topic composition, monthly (Jul 2024 onward).
    5. **Anthropic cross-check** — Claude usage per adult vs GDP per capita across 121 countries
-      (Anthropic Economic Index, May 2026 + World Bank GDP), as a scatter with a log-fit line and the
-      UK highlighted. Anthropic publishes only two monthly snapshots (Apr+May 2026), so this is a
-      cross-section, not a time series; it complements, not replaces, the OpenAI monthly line.
+      (Anthropic Economic Index, May 2026 + World Bank GDP), as a scatter with a quadratic log-income
+      fit and the UK highlighted. Anthropic publishes only two monthly snapshots (Apr+May 2026), so
+      this is a cross-section, not a time series; it complements, not replaces, the OpenAI monthly line.
 
    The sporadic, unweighted PR polls (BCC/Atos, Lloyds) and one-off DSIT polls stay excluded. YouGov
    is used for the optimism/pessimism *direction* (it moves and is weighted), but it has no 2025

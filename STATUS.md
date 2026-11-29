@@ -18,12 +18,13 @@ Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 
 - **Anthropic cross-check — GDP-per-capita vs usage scatter.** The release
   (`release-2026-06-26.zip`) has the full UK cut but only two monthly snapshots (Apr + May 2026), so
   a UK-over-time line is impossible. The figure plots the relationship Anthropic itself highlights:
-  **Claude usage per adult (y) vs GDP per capita (x)** across 121 countries, with a log-fit line
-  (r ≈ 0.83) and the **UK highlighted**. Usage climbs steeply with income; the UK sits above the fit
-  (near the US/France) but behind richer Anglophone peers (Australia, Singapore, Switzerland). GDP is
-  World Bank `NY.GDP.PCAP.CD` (current US$, 2025; Taiwan from IMF WEO); joined by ISO-3 in
-  `adoption_monitor.py`. `data/adoption/anthropic_usage_percapita.csv` now carries `geo_id, value,
-  rank, gdp_pc`. The earlier UK use-case/topics breakout was dropped as not useful.
+  **Claude usage per adult (y) vs GDP per capita (x)** across 121 countries, with a **quadratic fit
+  in log income** (R² ≈ 0.79; usage rises steeply then flattens) and the **UK highlighted** — it sits
+  on the curve for its income. Hover gives country **names**, GDP and usage. A straight log line was
+  tried first but bent the wrong way and dipped below zero at low incomes; the quadratic tracks the
+  curve and stays positive. GDP is World Bank `NY.GDP.PCAP.CD` (current US$, 2025; Taiwan from IMF
+  WEO); joined by ISO-3 in `adoption_monitor.py`. `data/adoption/anthropic_usage_percapita.csv` carries
+  `geo_id, value, rank, gdp_pc, name`. The earlier UK use-case/topics breakout was dropped.
 - **Transformation page restructured.** The 11-panel small-multiple grid + separate card wall at the
   bottom is now 11 individual rows: mini time-series on the left, a succinct "what / why" note + level
   badge on the right. Descriptions trimmed. New `.ind-row` / `.ind-note` CSS.

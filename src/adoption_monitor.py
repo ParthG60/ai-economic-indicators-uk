@@ -223,6 +223,33 @@ dmp_exp.to_csv(os.path.join(DATA,"dmp_ai_expectations.csv"), index=False)
 # Usage source: data/release-2026-06-26.zip (Anthropic Economic Index, May 2026), geo_level=country.
 # GDP source: World Bank NY.GDP.PCAP.CD (GDP per capita, current US$), latest year (2025), fetched
 # 2026-11; Taiwan added from IMF WEO (World Bank does not report it). Join is by ISO-3 code.
+_COUNTRY_NAME = {
+    "AGO": "Angola", "ALB": "Albania", "ARE": "UAE", "ARG": "Argentina", "ARM": "Armenia",
+    "AUS": "Australia", "AUT": "Austria", "AZE": "Azerbaijan", "BEL": "Belgium", "BEN": "Benin",
+    "BFA": "Burkina Faso", "BGD": "Bangladesh", "BGR": "Bulgaria", "BHR": "Bahrain",
+    "BIH": "Bosnia & Herz.", "BOL": "Bolivia", "BRA": "Brazil", "BWA": "Botswana", "CAN": "Canada",
+    "CHE": "Switzerland", "CHL": "Chile", "CIV": "Côte d'Ivoire", "CMR": "Cameroon", "COG": "Congo",
+    "COL": "Colombia", "CRI": "Costa Rica", "CYP": "Cyprus", "CZE": "Czechia", "DEU": "Germany",
+    "DNK": "Denmark", "DOM": "Dominican Rep.", "DZA": "Algeria", "ECU": "Ecuador", "EGY": "Egypt",
+    "ESP": "Spain", "EST": "Estonia", "FIN": "Finland", "FRA": "France", "GBR": "United Kingdom",
+    "GEO": "Georgia", "GHA": "Ghana", "GRC": "Greece", "GTM": "Guatemala", "HND": "Honduras",
+    "HRV": "Croatia", "HTI": "Haiti", "HUN": "Hungary", "IDN": "Indonesia", "IND": "India",
+    "IRL": "Ireland", "IRQ": "Iraq", "ISL": "Iceland", "ISR": "Israel", "ITA": "Italy",
+    "JAM": "Jamaica", "JOR": "Jordan", "JPN": "Japan", "KAZ": "Kazakhstan", "KEN": "Kenya",
+    "KGZ": "Kyrgyzstan", "KHM": "Cambodia", "KOR": "South Korea", "KWT": "Kuwait", "LBN": "Lebanon",
+    "LKA": "Sri Lanka", "LTU": "Lithuania", "LUX": "Luxembourg", "LVA": "Latvia", "MAR": "Morocco",
+    "MDA": "Moldova", "MDG": "Madagascar", "MEX": "Mexico", "MKD": "North Macedonia", "MLT": "Malta",
+    "MNG": "Mongolia", "MOZ": "Mozambique", "MUS": "Mauritius", "MYS": "Malaysia", "NAM": "Namibia",
+    "NGA": "Nigeria", "NLD": "Netherlands", "NOR": "Norway", "NPL": "Nepal", "NZL": "New Zealand",
+    "OMN": "Oman", "PAK": "Pakistan", "PAN": "Panama", "PER": "Peru", "PHL": "Philippines",
+    "POL": "Poland", "PRI": "Puerto Rico", "PRT": "Portugal", "PRY": "Paraguay", "PSE": "Palestine",
+    "QAT": "Qatar", "ROU": "Romania", "RWA": "Rwanda", "SAU": "Saudi Arabia", "SEN": "Senegal",
+    "SGP": "Singapore", "SLV": "El Salvador", "SRB": "Serbia", "SVK": "Slovakia", "SVN": "Slovenia",
+    "SWE": "Sweden", "TGO": "Togo", "THA": "Thailand", "TTO": "Trinidad & Tobago", "TUN": "Tunisia",
+    "TUR": "Türkiye", "TWN": "Taiwan", "TZA": "Tanzania", "UGA": "Uganda", "UKR": "Ukraine",
+    "URY": "Uruguay", "USA": "United States", "UZB": "Uzbekistan", "VNM": "Vietnam",
+    "ZAF": "South Africa", "ZMB": "Zambia", "ZWE": "Zimbabwe",
+}
 _GDP_PC = {
     "AGO": 3236, "ALB": 12998, "ARE": 50274, "ARG": 14898, "ARM": 9474, "AUS": 63864, "AUT": 55119,
     "AZE": 7156, "BEL": 50662, "BEN": 1485, "BFA": 924, "BGD": 2639, "BGR": 17069, "BHR": 28663,
@@ -263,6 +290,7 @@ def _anthropic_percapita():
     df = pd.concat(rows).dropna().sort_values("value", ascending=False).reset_index(drop=True)
     df["rank"] = df.index + 1
     df["gdp_pc"] = df.geo_id.map(_GDP_PC)
+    df["name"] = df.geo_id.map(_COUNTRY_NAME).fillna(df.geo_id)
     return df
 _anth_pc = _anthropic_percapita()
 if _anth_pc is not None:
