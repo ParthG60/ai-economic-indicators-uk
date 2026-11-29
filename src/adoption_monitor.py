@@ -184,6 +184,22 @@ survey_compare = pd.DataFrame({
 })
 survey_compare.to_csv(os.path.join(DATA,"survey_comparison.csv"), index=False)
 
+# ---------------------------------------------------------------- 2c(ii). DMP AI EXPECTATIONS
+# What firms themselves expect AI to do. The Bank of England's Decision Maker Panel (DMP) — a
+# monthly panel of ~2.5k UK CFOs/CEOs, run with Stanford and Nottingham (Yotzov et al) — asks the
+# expected effect of AI over the NEXT THREE YEARS on sales-per-employee (productivity) and on
+# headcount (employment), as a five-box split assigned numeric values (±7.5 / ±2.5 / 0) and
+# employment-weighted. This is the forward-looking counterpart to the backward-looking adoption
+# surveys: not "are they using it" but "what do they think it will do".
+# Source: NBER WP 34836 (Davis, Yotzov et al), aggregate data updated Oct 2026; BoE MPR Nov 2026 Box D.
+dmp_exp = pd.DataFrame({
+    "wave": ["Feb–Apr 2025", "Nov 2025–Jan 2026", "May–Jul 2026"],
+    "date": ["2025-03", "2025-12", "2026-06"],
+    "productivity_pct": [1.5, 1.9, 2.6],     # expected cumulative effect on output per worker, next 3 yrs (%)
+    "employment_pct":  [-0.8, -1.4, -1.3],   # expected cumulative effect on headcount, next 3 yrs (%)
+})
+dmp_exp.to_csv(os.path.join(DATA,"dmp_ai_expectations.csv"), index=False)
+
 # ---------------------------------------------------------------- 2d. ENTERPRISE SPEND (Stripe UK)
 # The Stripe AI Index (Ernie Tedeschi, Stripe Economics, Nov 2026) tracks weekly pay-ins volume for
 # ~20,000 AI-native businesses, with a US / EU / UK split — the only transaction-based AI revenue

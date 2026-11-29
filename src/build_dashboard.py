@@ -88,6 +88,7 @@ bics = pd.read_csv(D("adoption", "bics_firm_adoption.csv")); bics["d"] = pd.to_d
 ind = pd.read_csv(D("adoption", "individual_adoption.csv")); ind["d"] = pd.to_datetime(ind.date + "-01")
 opn = pd.read_csv(D("adoption", "opn_individual_sentiment.csv")); opn["d"] = pd.to_datetime(opn.date + "-01")
 opnbr = pd.read_csv(D("adoption", "opn_benefits_risks.csv")); opnbr["d"] = pd.to_datetime(opnbr.date + "-01")
+dmp = pd.read_csv(D("adoption", "dmp_ai_expectations.csv"))
 sec = pd.read_csv(D("adoption", "bics_firm_adoption_by_sector.csv"))
 xc = pd.read_csv(D("adoption", "crosscountry_firm_adoption.csv"))
 ukr = xc[xc.country == "United Kingdom"].iloc[0]
@@ -134,6 +135,18 @@ chatgpt_line(f2)
 style(f2, pct=True)
 f2.update_yaxes(title_text="Share of GB adults (%)", title_font=dict(size=11), range=[0, 55])
 
+# f2b: What firms expect AI to do — BoE Decision Maker Panel (expected 3-yr impact)
+f2b = go.Figure()
+f2b.add_bar(x=dmp.wave, y=dmp.productivity_pct, name="Output per worker (productivity)",
+            marker_color=BLUE, text=[f"+{v:.1f}%" for v in dmp.productivity_pct],
+            textposition="outside", hovertemplate="Productivity: +%{y:.1f}%<extra></extra>")
+f2b.add_bar(x=dmp.wave, y=dmp.employment_pct, name="Headcount (employment)",
+            marker_color=ORANGE, text=[f"{v:.1f}%" for v in dmp.employment_pct],
+            textposition="outside", hovertemplate="Employment: %{y:.1f}%<extra></extra>")
+f2b.add_hline(y=0, line=dict(color="#c4cad4", width=1))
+style(f2b, h=340, unified=False)
+f2b.update_yaxes(title_text="Expected change over next 3 years (%)", title_font=dict(size=11), range=[-2.6, 3.4])
+
 # f3: Usage intensity across domains — observed monthly ChatGPT messages by topic in the UK
 # Tracks the structural shift from pure text/coding towards multimedia, practical guidance & search
 f3 = go.Figure()
@@ -166,6 +179,10 @@ adoption_charts = (
             "ONS Opinions and Lifestyle Survey (OPN) — the three-way balance of benefits vs risks. "
             "The ‘more risks’ share has climbed from 26% in late 2023 to 38% by 2026, while ‘more benefits’ "
             "has slipped to 13%: scepticism is hardening even as adoption surges.")
+    + chart(f2b, "What firms expect: AI’s coming impact on productivity and jobs",
+            "Bank of England Decision Maker Panel (~2.5k UK CFOs/CEOs). Asked what AI will do over the next "
+            "three years, firms expect a rising productivity gain (+1.5% → +2.6%) and a steady, small fall in "
+            "headcount (−1.3%). They see AI as output-boosting more than job-destroying.")
     + (chart(f3, "Usage intensity across domains: what UK users actually do in AI (OpenAI)",
              "Observed monthly topic composition of UK ChatGPT interactions (OpenAI Signals v3.0, ~1m messages/month). Early adoption was dominated by writing (43%) and coding (13%); usage has rapidly broadened into practical guidance (29%), search (23%), multimedia (7%), and creative expression (10%).")
        if has_topics else "")
