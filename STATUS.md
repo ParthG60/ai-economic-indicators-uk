@@ -3,6 +3,28 @@
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (10/11 steps ok). Audit table in `data/refresh_status.csv`.
 **Failed/incomplete steps:** canaries_rti.py (kept last committed data).
 
+## 2026-11-29 — Adoption: 4 figures (public opinion + firm expectations), labour page rolled back
+- **Adoption page rebuilt to 4 high-quality figures:**
+  1. **Diffusion** — share of UK businesses (ONS BICS, 10+ employees) and adults (Ofcom) using AI.
+  2. **Public opinion** — ONS OPN *benefits-vs-risks* three-way question (new). Replaces the weak
+     "AI will benefit me" line (flat ~40% for 3 years). The "more risks" share climbs 26% (2023) →
+     38% (2026) while "more benefits" slips to 13% — a real divergence as adoption surges.
+     New `src/sources.py::opn_ai_benefits_risks()` parser (OPN Table 8, live from the ONS release);
+     `data/adoption/opn_benefits_risks.csv` (11 points, Nov 2023–Jun 2026).
+  3. **Firm expectations** — BoE Decision Maker Panel (~2.5k UK CFOs/CEOs): expected 3-year AI effect
+     on productivity (+1.5% → +2.6%) vs headcount (steady ~−1.3%). Curated
+     `data/adoption/dmp_ai_expectations.csv` (DMP numbers from NBER WP 34836 / BoE MPR Nov 2026).
+  4. **Usage intensity** — OpenAI Signals UK domain topic shares (Jul 2024 → Sep 2026).
+- **OPN "AI will benefit me" fully removed** from the page (card + chart). Why: it was irregular
+  (13 prints, 7 clustered in early 2024, then ~1/yr), and stayed flat 36–43% the whole time.
+- **Labour-market page rolled back** to its pre-overhaul state (4 charts, 4 cards): the HMRC RTI
+  payroll cross-check, the signalling-test panel, and the ILO-vs-Anthropic exposure synthesis are
+  **no longer rendered**, along with their cards and method sections. The pipelines
+  (`canaries_rti.py`, `canaries_lfs_signalling.py`) and CSVs **stay in the codebase and keep running**
+  in the monthly refresh — only the page rendering was reverted. To re-enable, restore the render
+  blocks from commit `fcaa869`.
+- Full refresh 11/11 steps ok; all 4 pages div-balanced; committed, rebased, deployed, verified live.
+
 ## 2026-11-28 — Automated monthly refresh
 Ran `run_refresh.py` across all tracks and rebuilt the 4 dashboard pages (11/11 steps ok). Audit table in `data/refresh_status.csv`.
 

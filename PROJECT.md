@@ -43,8 +43,18 @@ Three components, from Research Note #1 (June 2026):
    - FLAG the capital share as noisier than the US (North Sea oil, finance, housing) and the
      domestic-capital shares as structurally muted (AI hardware imported).
 
-3. **Adoption Monitor — surveys.** Individual + firm AI adoption rates, frequency of use,
-   by application and country.
+3. **Adoption Monitor — surveys.** Four high-quality figures, each with a regular official source:
+   1. **Diffusion** — ONS BICS firm adoption (10+ employees, quarterly) + Ofcom adult use (annual).
+   2. **Public opinion** — ONS OPN *benefits-vs-risks* three-way question (live, Table 8). Replaced
+      the flat "AI will benefit me" tracker, which was irregular and static at ~40%.
+   3. **Firm expectations** — BoE Decision Maker Panel: expected 3-year AI effect on productivity
+      vs headcount (~2.5k CFOs/CEOs, quarterly waves).
+   4. **Usage intensity** — OpenAI Signals: UK domain topic composition, monthly (Jul 2024 onward).
+
+   The sporadic, unweighted PR polls (BCC/Atos, Lloyds), one-off DSIT polls, and the YouGov GB
+   AI tracker are excluded: no GB "good/harm" tracker exists (that's Gallup US), the YouGov GB
+   series is optimistic/pessimistic and has no 2025 point, and neither clears the "regular, weighted,
+   official" bar the way BICS/OPN/DMP do.
 
 ## UK replication strategy (draft — to refine)
 | Stanford input | US source | UK analogue (candidate) |
