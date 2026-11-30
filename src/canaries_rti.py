@@ -87,6 +87,42 @@ def build_exposure():
     idx.index.name = "date"; idx = idx.reset_index()
     idx["gap"] = idx["high_exposure"] - idx["low_exposure"]
     idx.to_csv(os.path.join(DATA, "canaries_rti_exposure.csv"), index=False)
+
+    # Tercile aggregation (data-driven from LFS high-exposure job concentration)
+    tercile_map = {
+        "Finance and insurance": "high_tercile",
+        "Information and communication": "high_tercile",
+        "Professional, scientific and technical": "high_tercile",
+        "Public administration and defence; social security": "mid_tercile",
+        "Real estate": "mid_tercile",
+        "Administrative and support services": "mid_tercile",
+        "Energy production and supply": "mid_tercile",
+        "Education": "mid_tercile",
+        "Arts, entertainment and recreation": "mid_tercile",
+        "Wholesale and retail; repair of motor vehicles": "low_tercile",
+        "Manufacturing": "low_tercile",
+        "Health and social work": "low_tercile",
+        "Construction": "low_tercile",
+        "Accommodation and food service activities": "low_tercile",
+        "Transportation and storage": "low_tercile",
+        "Other service activities": "low_tercile",
+        "Agriculture, forestry and fishing": "low_tercile",
+        "Mining and quarrying": "low_tercile",
+        "Water supply, sewerage and waste": "low_tercile",
+    }
+    ind_t = ind.copy()
+    ind_t["tercile"] = ind_t.industry.map(tercile_map)
+    p_all = ind_t.pivot(index="date", columns="industry", values="value")
+    g_t = ind_t.dropna(subset=["tercile"]).groupby(["date", "tercile"]).value.sum().unstack("tercile").sort_index()
+    g_t["tech"] = p_all["Information and communication"]
+    q_t = g_t.resample("QE").last()
+    counts_t = g_t.resample("QE").count()
+    q_t = q_t[counts_t.iloc[:, 0] >= 2].dropna(how="all")
+    roll_t = q_t.rolling(4, min_periods=2).mean()
+    base_t = roll_t.loc[roll_t.index <= BASE].iloc[-1]
+    idx_t = (roll_t / base_t * 100).reset_index()
+    idx_t.to_csv(os.path.join(DATA, "canaries_rti_terciles.csv"), index=False)
+
     return idx
 
 

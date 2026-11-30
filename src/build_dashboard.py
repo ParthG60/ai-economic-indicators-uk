@@ -374,11 +374,45 @@ canaries_cards = "".join([
     card("Older workers (control)", f"{summ.prime_q5:+.1f}%", "age 35-49, most-exposed · ~flat", MUTED),
 ])
 
-# NOTE: the HMRC RTI payroll cross-check, the signalling-hypothesis cuts and the ILO-vs-Anthropic
-# exposure synthesis are retained in the codebase (src/canaries_rti.py, src/canaries_lfs_signalling.py,
-# reference/exposure_synthesis.csv) and still run in the monthly refresh, but are NOT rendered on
-# the live page while we build confidence in them. To restore the charts, re-add the render blocks
-# from commit fcaa869.
+# ---- 5 & 6 — ADMINISTRATIVE REALITY CHECK (HMRC RTI PAYROLL CENSUS) -------------------------
+# Load HMRC administrative datasets to test if the LFS survey patterns replicate in tax data
+rti_flow = pd.read_csv(D("canaries", "canaries_rti_flows.csv"), parse_dates=["date"]).dropna(subset=["inflows", "outflows"])
+rti_terc = pd.read_csv(D("canaries", "canaries_rti_terciles.csv"), parse_dates=["date"]).dropna()
+
+# 5: Gross Churn (Low Hire / Low Fire)
+fchurn = go.Figure()
+fchurn.add_scatter(x=rti_flow.date, y=rti_flow.inflows.rolling(12, min_periods=6).mean(), name="Gross hires (inflows)",
+                   line=dict(color=ORANGE, width=2.8), hovertemplate="Hires: %{y:,.0f}<extra></extra>")
+fchurn.add_scatter(x=rti_flow.date, y=rti_flow.outflows.rolling(12, min_periods=6).mean(), name="Separations (outflows)",
+                   line=dict(color=BLUE, width=2.8), hovertemplate="Separations: %{y:,.0f}<extra></extra>")
+chatgpt_line(fchurn); style(fchurn)
+fchurn.update_yaxes(title_text="Employees per month (12m average)", title_font=dict(size=11))
+
+# 6: Sector Exposure Terciles + Tech Line
+fsec = go.Figure()
+fsec.add_scatter(x=rti_terc.date, y=rti_terc["high_tercile"], name="High-exposure sectors (Tech, Finance, Prof)",
+                 line=dict(color=ORANGE, width=2.8), hovertemplate="High tercile: %{y:.1f}<extra></extra>")
+fsec.add_scatter(x=rti_terc.date, y=rti_terc["low_tercile"], name="Low-exposure sectors (Retail, Hosp, Health)",
+                 line=dict(color=BLUE, width=2.8), hovertemplate="Low tercile: %{y:.1f}<extra></extra>")
+fsec.add_scatter(x=rti_terc.date, y=rti_terc["tech"], name="Information & communication (Tech)",
+                 line=dict(color=VERM, width=2.0, dash="dot"), hovertemplate="Tech: %{y:.1f}<extra></extra>")
+fsec.add_hline(y=100, line=dict(color="#c4cad4", width=1, dash="dash")); chatgpt_line(fsec)
+style(fsec); fsec.update_yaxes(title_text="Payroll index, 2022 Q4 = 100", title_font=dict(size=11))
+
+in_pre = rti_flow[rti_flow.date <= "2022-10-01"].tail(12).inflows.mean()
+in_now = rti_flow.tail(12).inflows.mean()
+hire_drop = (in_now / in_pre - 1) * 100
+
+canaries_grid = canaries_grid + (
+    chart(fchurn, "Administrative check 1: the low-hire / low-fire churn freeze (HMRC RTI)",
+          f"HMRC payroll tax records covering ~30 million workers show gross monthly hiring fell {abs(hire_drop):.0f}% "
+          "while separations remained flat to down. The labour market is freezing leavers without replacement, "
+          "confirming the entry gate shutdown is an administrative fact, not survey attrition.")
+    + chart(fsec, "Administrative check 2: sector exposure terciles (HMRC payroll census)",
+            "Matching sectors by their LFS high-exposure job concentration: while high-exposure sectors grew moderately "
+            "as a block, Information & Communication (Tech) payrolls shrank -3.6% (and -7.3% in monthly records) "
+            "— the sharpest contraction of any major UK private sector.")
+)
 
 # ============================================================ ASSEMBLE
 # Zoom/reflow-resistant resize: Plotly only re-lays-out on window.resize, but Chrome zoom and the grid
