@@ -88,40 +88,19 @@ def build_exposure():
     idx["gap"] = idx["high_exposure"] - idx["low_exposure"]
     idx.to_csv(os.path.join(DATA, "canaries_rti_exposure.csv"), index=False)
 
-    # Tercile aggregation (data-driven from LFS high-exposure job concentration)
-    tercile_map = {
-        "Finance and insurance": "high_tercile",
-        "Information and communication": "high_tercile",
-        "Professional, scientific and technical": "high_tercile",
-        "Public administration and defence; social security": "mid_tercile",
-        "Real estate": "mid_tercile",
-        "Administrative and support services": "mid_tercile",
-        "Energy production and supply": "mid_tercile",
-        "Education": "mid_tercile",
-        "Arts, entertainment and recreation": "mid_tercile",
-        "Wholesale and retail; repair of motor vehicles": "low_tercile",
-        "Manufacturing": "low_tercile",
-        "Health and social work": "low_tercile",
-        "Construction": "low_tercile",
-        "Accommodation and food service activities": "low_tercile",
-        "Transportation and storage": "low_tercile",
-        "Other service activities": "low_tercile",
-        "Agriculture, forestry and fishing": "low_tercile",
-        "Mining and quarrying": "low_tercile",
-        "Water supply, sewerage and waste": "low_tercile",
-    }
-    ind_t = ind.copy()
-    ind_t["tercile"] = ind_t.industry.map(tercile_map)
-    p_all = ind_t.pivot(index="date", columns="industry", values="value")
-    g_t = ind_t.dropna(subset=["tercile"]).groupby(["date", "tercile"]).value.sum().unstack("tercile").sort_index()
-    g_t["tech"] = p_all["Information and communication"]
-    q_t = g_t.resample("QE").last()
-    counts_t = g_t.resample("QE").count()
-    q_t = q_t[counts_t.iloc[:, 0] >= 2].dropna(how="all")
-    roll_t = q_t.rolling(4, min_periods=2).mean()
-    base_t = roll_t.loc[roll_t.index <= BASE].iloc[-1]
-    idx_t = (roll_t / base_t * 100).reset_index()
-    idx_t.to_csv(os.path.join(DATA, "canaries_rti_terciles.csv"), index=False)
+    # Tech vs Rest aggregation
+    ind_all = sources.rti_payrolled_by_industry()
+    p_all = ind_all.pivot(index="date", columns="industry", values="value")
+    tech_s = p_all["Information and communication"]
+    rest_s = p_all["UK"] - tech_s
+    g_tech = pd.DataFrame({"tech": tech_s, "rest": rest_s, "all": p_all["UK"]})
+    q_tech = g_tech.resample("QE").last()
+    counts_tech = g_tech.resample("QE").count()
+    q_tech = q_tech[counts_tech.iloc[:, 0] >= 2].dropna(how="all")
+    roll_tech = q_tech.rolling(4, min_periods=2).mean()
+    base_tech = roll_tech.loc[roll_tech.index <= BASE].iloc[-1]
+    idx_tech = (roll_tech / base_tech * 100).reset_index()
+    idx_tech.to_csv(os.path.join(DATA, "canaries_rti_tech_vs_rest.csv"), index=False)
 
     return idx
 
@@ -144,9 +123,15 @@ def build_age():
 # ---------------------------------------------------------------- 2. HIRING GATE + 3. CHURN (flows)
 def build_flows():
     f = sources.rti_flows().dropna(subset=["inflows", "outflows"])
-    f["churn"] = f.inflows + f.outflows                       # gross monthly reallocation
-    f["hire_rate"] = f.inflows                                # month-level hires (levels, thousands)
-    out = f[["date", "inflows", "outflows", "net", "churn"]].copy()
+    ind_all = sources.rti_payrolled_by_industry()
+    tot = ind_all[ind_all.industry == "UK"][["date", "value"]].rename(columns={"value": "payroll_total"})
+    m = f.merge(tot, on="date", how="left")
+    m["churn"] = m.inflows + m.outflows                       # gross monthly reallocation
+    m["hire_rate"] = m.inflows                                # month-level hires (levels)
+    m["hire_rate_pct"] = (m.inflows / m.payroll_total) * 100  # hire rate as % of total payrolled workforce
+    m["sep_rate_pct"] = (m.outflows / m.payroll_total) * 100   # separation rate as % of total workforce
+    m["churn_rate_pct"] = (m.churn / m.payroll_total) * 100
+    out = m[["date", "inflows", "outflows", "net", "churn", "payroll_total", "hire_rate_pct", "sep_rate_pct", "churn_rate_pct"]].copy()
     out.to_csv(os.path.join(DATA, "canaries_rti_flows.csv"), index=False)
     return out
 
