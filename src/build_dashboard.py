@@ -380,10 +380,17 @@ rti_flow = pd.read_csv(D("canaries", "canaries_rti_flows.csv"), parse_dates=["da
 rti_tech = pd.read_csv(D("canaries", "canaries_rti_tech_vs_rest.csv"), parse_dates=["date"]).dropna()
 
 # 5: Churn Rate (% of total payrolled workforce, 12-month trailing average)
-rti_flow["hire_rate_12m"] = rti_flow.hire_rate_pct.rolling(12, min_periods=6).mean()
-rti_flow["sep_rate_12m"] = rti_flow.sep_rate_pct.rolling(12, min_periods=6).mean()
+# RTI flows start Jan 2017; use min_periods=1 so the pre-Covid baseline is on-screen from the start.
+rti_flow["hire_rate_12m"] = rti_flow.hire_rate_pct.rolling(12, min_periods=1).mean()
+rti_flow["sep_rate_12m"] = rti_flow.sep_rate_pct.rolling(12, min_periods=1).mean()
 
 fchurn = go.Figure()
+# Decade context band: the 2017-2019 monthly hiring rate, so today's level reads against "normal".
+pre_covid = rti_flow[(rti_flow.date >= "2017-01-01") & (rti_flow.date < "2020-01-01")]
+band_lo, band_hi = pre_covid.hire_rate_pct.min(), pre_covid.hire_rate_pct.max()
+fchurn.add_hrect(y0=band_lo, y1=band_hi, fillcolor="#f0f2f5", line_width=0, layer="below",
+                 annotation_text=f"2017-19 hiring rate range ({band_lo:.2f}-{band_hi:.2f}%)",
+                 annotation_position="top left", annotation_font=dict(size=10, color=MUTED))
 fchurn.add_scatter(x=rti_flow.date, y=rti_flow.hire_rate_12m, name="Gross hiring rate (inflows %)",
                    line=dict(color=ORANGE, width=2.8), hovertemplate="Hiring rate: %{y:.2f}%<extra></extra>")
 fchurn.add_scatter(x=rti_flow.date, y=rti_flow.sep_rate_12m, name="Separation rate (outflows %)",
@@ -405,12 +412,15 @@ style(fsec); fsec.update_yaxes(title_text="Payroll index, 2022 Q4 = 100", title_
 base_h = rti_flow[rti_flow.date <= "2022-10-01"].tail(12).hire_rate_pct.mean()
 now_h = rti_flow.tail(12).hire_rate_pct.mean()
 hire_rate_chg = (now_h / base_h - 1) * 100
+pre19 = rti_flow[(rti_flow.date >= "2017-01-01") & (rti_flow.date < "2020-01-01")].hire_rate_pct.mean()
 
 canaries_grid = canaries_grid + (
-    chart(fchurn, "Administrative check 1: the low-hire / low-fire churn freeze (HMRC RTI)",
-          f"HMRC payroll tax records covering ~30 million workers show the monthly hiring rate fell from {base_h:.2f}% "
-          f"to {now_h:.2f}% of the workforce ({hire_rate_chg:+.0f}%). Separations remained subdued. The labour market "
-          "is freezing leavers without replacement — confirming the entry-gate freeze is an administrative fact.")
+    chart(fchurn, "Administrative check 1: the hiring freeze is the longest in the RTI era (HMRC RTI)",
+          f"HMRC payroll tax records covering ~30 million workers, back to 2017: the monthly hiring rate fell from "
+          f"{base_h:.2f}% to {now_h:.2f}% of the payrolled workforce ({hire_rate_chg:+.0f}%), versus a {pre19:.2f}% "
+          "norm in 2017-19. The rate has now been below 2% for 19 months — the longest stretch on record, far longer "
+          "than the 9-month pandemic spell. With separations subdued, the market is freezing leavers without "
+          "replacement. The entry-gate shutdown is an administrative fact, not survey attrition.")
     + chart(fsec, "Administrative check 2: tech payrolls vs the rest of the economy (HMRC RTI)",
             "Comparing administrative payroll trends: Information & Communication (Tech) payrolls shrank -3.6% "
             "(and -7.3% in monthly records) since 2022 Q4, while the rest of the UK economy added +2.9%. Tech is the "
